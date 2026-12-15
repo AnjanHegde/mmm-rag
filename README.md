@@ -9,7 +9,7 @@ can be checked against ground truth.
 
 ## Status
 - [x] Step 1 — Synthetic brand and MMM outputs
-- [ ] Step 2 — Readout deck and supporting documents
+- [x] Step 2 — Readout deck and supporting documents
 - [ ] Step 3 — Ingestion (DuckDB + document chunks)
 - [ ] Step 4 — Retrieval
 - [ ] Step 5 — Tools (SQL, spend simulator)
@@ -24,6 +24,7 @@ python -m venv .venv
 pip install -r requirements.txt
 pip install -e .
 python -m mmm_rag.data.generate
+python -m mmm_rag.docs.build
 pytest
 ```
 
@@ -39,5 +40,16 @@ pytest
 | `budget_scenarios.csv` | Same-budget reallocation that maximises media contribution |
 | `model_fit.csv` | R² and MAPE per market |
 | `ground_truth.json` | True parameters used for evaluation |
+
+## Documents (`docs/source/`)
+| File | Contents |
+|---|---|
+| `brewbloom_mmm_readout.pptx` | 12-slide results readout with native charts and speaker notes |
+| `model_card.md` | Model structure, transformations, metrics definitions, fit |
+| `variable_dictionary.md` | Every variable: definition, unit, source, transformation |
+| `caveats_faq.md` | Limitations and answers to common stakeholder questions |
+
+All numbers in the deck and documents come from `src/mmm_rag/docs/facts.py`, and tests fail if any
+committed document is out of date with the data.
 
 See [`docs/decisions.md`](docs/decisions.md) for design choices.

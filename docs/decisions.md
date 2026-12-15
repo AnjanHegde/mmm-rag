@@ -28,3 +28,27 @@ carryover into later weeks. Under saturation mROI is below ROI — this drives t
 
 **Trusted range 0.5×–1.5×.** Response curves are only reliable near observed spend. The optimizer
 is bounded to this range, and the simulator (Step 5) will refuse to answer outside it.
+
+## Step 2 — Readout deck and documents
+
+**One facts module feeds everything.** `facts.py` computes every figure once from the output tables.
+The deck, notes and documents only format those figures, so they cannot disagree with the data or
+with each other. Tests rebuild the documents and fail if the committed copies are stale.
+
+**Native charts, not images.** Chart values live inside the .pptx as data, so ingestion (Step 3) can
+read exact numbers from a slide instead of relying on OCR or a vision model.
+
+**Speaker notes carry the reasoning.** Slides hold the headline; notes hold the "why" a consultant
+would say out loud. This gives the assistant interpretive material, not just numbers to look up.
+
+**Action titles.** Each slide title states the finding ("Media works hardest in East"), as in a
+consulting readout. Titles are computed from the data where the finding could change.
+
+**Weekly averages for year-on-year.** 2024 has 53 model weeks and 2025 has 51. Annual totals would
+overstate the decline (−5.4%); average weekly sales show the real change (−1.7%).
+
+**Markdown for supporting documents.** Readable on GitHub, easy to diff, and simple to chunk by
+heading. The deck covers the "client deliverable" format.
+
+**python-pptx instead of a JavaScript library.** The whole pipeline stays in Python, so one
+environment regenerates data, deck and documents.
