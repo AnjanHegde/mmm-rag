@@ -10,7 +10,7 @@ can be checked against ground truth.
 ## Status
 - [x] Step 1 — Synthetic brand and MMM outputs
 - [x] Step 2 — Readout deck and supporting documents
-- [ ] Step 3 — Ingestion (DuckDB + document chunks)
+- [x] Step 3 — Ingestion (DuckDB + document chunks)
 - [ ] Step 4 — Retrieval
 - [ ] Step 5 — Tools (SQL, spend simulator)
 - [ ] Step 6 — Agent
@@ -25,6 +25,7 @@ pip install -r requirements.txt
 pip install -e .
 python -m mmm_rag.data.generate
 python -m mmm_rag.docs.build
+python -m mmm_rag.ingest.build
 pytest
 ```
 
@@ -51,5 +52,11 @@ pytest
 
 All numbers in the deck and documents come from `src/mmm_rag/docs/facts.py`, and tests fail if any
 committed document is out of date with the data.
+
+## Ingestion (`data/`)
+| Output | Contents |
+|---|---|
+| `mmm.duckdb` | All output tables, views (`v_channel_roi`, `v_roi_by_market`, `v_roi_by_year`) and a `schema_catalog` describing every column. Rebuilt locally, not committed |
+| `chunks.jsonl` | 44 self-contained text chunks: one per slide (text, tables, chart data, speaker notes), one per document section, one per FAQ question |
 
 See [`docs/decisions.md`](docs/decisions.md) for design choices.

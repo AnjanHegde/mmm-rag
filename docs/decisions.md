@@ -52,3 +52,40 @@ heading. The deck covers the "client deliverable" format.
 
 **python-pptx instead of a JavaScript library.** The whole pipeline stays in Python, so one
 environment regenerates data, deck and documents.
+
+## Step 3 — Ingestion
+
+**Two stores, split by question type.** Numbers go to DuckDB and are answered with SQL. Explanations go to
+text chunks and are answered with retrieval. An LLM that reads a number from a text chunk can misread it or
+mix up periods; an SQL query returns it exactly.
+
+**DuckDB.** Embedded and file-based like SQLite, but built for analytical queries and reads CSVs
+directly. No server to run, so the project works on any laptop.
+
+**A described schema.** `schema_catalog` gives every table, view and column a plain-English description
+(units, allowed values, how to filter). Text-to-SQL fails most often on column meaning, not syntax; the
+catalog is what the SQL tool will show the LLM. A test fails if any column lacks a description.
+
+**Views for common questions.** `v_channel_roi` returns headline ROI without the LLM having to remember to
+filter `period = 'FULL' AND market = 'ALL'`, which is the easiest query to get subtly wrong.
+
+**One chunk per slide, notes included.** A slide's number and the reasoning behind it stay together.
+Splitting them would let retrieval return a figure without its caveat.
+
+**Chart data in chunk text.** Native charts are read as tables, so a question like "which channel has the
+lowest ROI" can match the slide. The agent still prefers SQL for the exact figure.
+
+**One chunk per FAQ question.** Users ask questions one at a time; a chunk holding one question and its
+answer matches them closely.
+
+**Contextual headers.** Each chunk starts with its location ("Model card > Fit"), so it makes sense when
+read alone and embeds with its context.
+
+**Stable chunk IDs.** IDs are a hash of file and location, so rebuilding gives identical IDs. Evaluation
+(Step 7) can then check "did retrieval return the right chunk?" across runs.
+
+**Ingestion separate from embedding.** Step 3 writes plain JSONL; Step 4 embeds it. Each can be inspected
+and tested on its own, and the embedding model can change without re-parsing documents.
+
+**Chunk size.** The largest chunk is about 1,750 characters (roughly 450 tokens), inside the 512-token
+window of common small embedding models. A test enforces a ceiling.
