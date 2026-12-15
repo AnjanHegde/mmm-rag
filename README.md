@@ -12,7 +12,7 @@ can be checked against ground truth.
 - [x] Step 2 — Readout deck and supporting documents
 - [x] Step 3 — Ingestion (DuckDB + document chunks)
 - [x] Step 4 — Retrieval
-- [ ] Step 5 — Tools (SQL, spend simulator)
+- [x] Step 5 — Tools (SQL, spend simulator, document search)
 - [ ] Step 6 — Agent
 - [ ] Step 7 — Evaluation
 - [ ] Step 8 — UI
@@ -69,5 +69,19 @@ python -m mmm_rag.retrieval.search "Should we stop spending on newspaper ads?"
 python -m mmm_rag.retrieval.evaluate      # scores bm25, dense and hybrid on 22 labelled questions
 ```
 Results: [`evaluation/retrieval_results.md`](evaluation/retrieval_results.md).
+
+## Tools
+Three tools with provider-neutral JSON-schema specs, each returning content plus citations:
+
+| Tool | Answers | Guardrail |
+|---|---|---|
+| `query_mmm_data` | Any number, via read-only SQL on DuckDB | Read-only, no file/network access, single SELECT only, row cap, timeout |
+| `simulate_spend` | "What if we change spend?" using the response curves | Refuses changes outside 0.5×–1.5× of current spend |
+| `search_docs` | Explanations, methodology, caveats | Optional document-type filter |
+
+```bash
+python -m mmm_rag.tools.registry query_mmm_data "{\"sql\": \"SELECT channel, roi, mroi FROM v_channel_roi\"}"
+python -m mmm_rag.tools.registry simulate_spend "{\"changes\": [{\"channel\": \"search\", \"change_pct\": 20}]}"
+```
 
 See [`docs/decisions.md`](docs/decisions.md) for design choices.

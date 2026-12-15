@@ -132,3 +132,38 @@ CI. The real model is only needed for the evaluation run.
 
 **No reranker yet.** A cross-encoder reranker adds latency and a second model. It is added only if the
 evaluation shows relevant chunks retrieved but ranked too low.
+
+## Step 5 — Tools
+
+**Numbers come from tools, not from the LLM.** The LLM decides what to ask; SQL and the simulator compute the
+answer. This removes the most damaging failure of RAG on analytical data: a fluent answer with a wrong number.
+
+**SQL safety in layers.** The SQL is written by an LLM that reads user input, so it is treated as untrusted:
+a read-only connection; external access disabled and configuration locked (no `read_csv` on local files, no
+extensions, no re-enabling); exactly one statement, classified by DuckDB's own parser rather than a regex;
+a 200-row cap and a 10-second timeout. Tests attack each layer, including `COPY`, `ATTACH`, multi-statement
+injection and reading a planted file.
+
+**Errors are results, not exceptions.** A bad column name comes back as text the LLM can read and fix on the
+next call. The agent loop never crashes on a tool error.
+
+**Schema in the tool description.** The SQL tool's description carries the full schema catalog and rules
+("always filter period and market"). About 2.5k tokens, so it is cheaper than an extra round-trip to fetch the
+schema, and the model always has it.
+
+**Simulator reuses the generator's transforms.** The same adstock and Hill functions compute both the data and
+the what-ifs, so tests can prove the simulator is exact: a 0% change reproduces actual contribution, +1%
+reproduces mROI, and the optimizer's plan reproduces its optimal contribution.
+
+**Trusted range enforced in code.** Changes beyond −50%/+50% are refused with an explanation. A prompt saying
+"don't extrapolate" can be ignored; a function that refuses cannot.
+
+**Simulator inputs as a list, not a map.** `[{"channel": "tv", "change_pct": -10}]` rather than
+`{"tv": -10}`, because some function-calling APIs (Gemini among them) handle free-form object keys poorly.
+
+**Rounding tolerance found by a test.** Optimizer percentages are stored to four decimals, so a same-budget
+plan left a spend residual of about 0.001 lakh and an absurd incremental ROI. The simulator now treats spend
+changes below 0.01% as unchanged.
+
+**Provider-neutral specs.** Tools are plain Python classes with JSON-schema specs and a registry that
+dispatches by name. Step 6 can use Gemini, OpenAI or Claude without changing the tools.
