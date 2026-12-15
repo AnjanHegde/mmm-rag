@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      # Tests use an offline embedder and a scripted LLM, so the embedding model and PyTorch are not installed
+      - name: Install
+        run: |
+          grep -v sentence-transformers requirements.txt > requirements-ci.txt
+          pip install -r requirements-ci.txt
+          pip install -e .
+      - name: Build database and chunks
+        run: python -m mmm_rag.ingest.build
+      - name: Test
+        run: pytest -q

@@ -1,116 +1,139 @@
-# MMM-RAG: Ask questions of a Marketing Mix Model
+# MMM-RAG: ask questions of a Marketing Mix Model
 
-A retrieval-augmented assistant that answers questions about MMM results — ROI, contributions,
-budget scenarios and methodology — with exact numbers and cited sources.
+![CI](https://github.com/AnjanHegde/mmm-rag/actions/workflows/ci.yml/badge.svg)
 
-All data is **synthetic**: a fictional instant-coffee brand, *Brewbloom*, generated from a known
-data-generating process. Because the true parameters are known, every answer the assistant gives
-can be checked against ground truth.
+An assistant that answers stakeholder questions about Marketing Mix Model results — *"Should we cut Print?"*,
+*"What if we move 10% of TV into YouTube?"*, *"Why is mROI lower than ROI?"* — with exact numbers, cited
+sources, and a check that every number it states came from the data.
 
-## Status
-- [x] Step 1 — Synthetic brand and MMM outputs
-- [x] Step 2 — Readout deck and supporting documents
-- [x] Step 3 — Ingestion (DuckDB + document chunks)
-- [x] Step 4 — Retrieval
-- [x] Step 5 — Tools (SQL, spend simulator, document search)
-- [x] Step 6 — Agent
-- [x] Step 7 — Evaluation
-- [ ] Step 8 — UI
+MMM results are mostly numbers, and plain RAG handles numbers badly: an LLM reading figures out of text chunks
+can pick the wrong period, market or channel and still sound confident. This project splits the problem:
+**numbers come from tools** (SQL and a response-curve simulator), **explanations come from retrieval** over the
+readout deck and documents, and **a grounding check rejects any number no tool produced**.
 
-## Quick start
-```bash
+All data is synthetic: a fictional instant-coffee brand, *Brewbloom*, generated from a known process. Because
+the true parameters are known, every answer can be scored against ground truth.
+
+<!-- After taking a screenshot of the app, save it as docs/screenshot.png and uncomment the next line. -->
+<!-- ![App screenshot](docs/screenshot.png) -->
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph build["Build (offline)"]
+        G["Synthetic MMM<br/>generator"] --> T["Output tables<br/>(CSV)"]
+        T --> D["Readout deck +<br/>model card, FAQ"]
+        T --> DB[("DuckDB +<br/>schema catalog")]
+        D --> C["Chunks<br/>(slide / section / FAQ)"]
+        C --> I["Hybrid index<br/>BM25 + bge-small"]
+    end
+    Q(["Question"]) --> A["LangGraph agent<br/>(Gemini)"]
+    A -- "numbers" --> S1["query_mmm_data<br/>read-only SQL"] --> DB
+    A -- "what-if" --> S2["simulate_spend<br/>response curves"] --> DB
+    A -- "explanations" --> S3["search_docs<br/>hybrid retrieval"] --> I
+    A --> V{"Grounding<br/>check"}
+    V -- "unsupported numbers<br/>(retry once)" --> A
+    V --> R(["Answer + sources"])
+```
+
+| Layer | What it does | Key choice |
+|---|---|---|
+| Data | Weekly spend, sales and MMM outputs for 6 channels × 4 markets × 104 weeks | Known ground truth; ROIs calibrated to config |
+| Documents | 12-slide readout (native charts, speaker notes), model card, variable dictionary, caveats/FAQ | Every figure from one facts module; tests fail if a document goes stale |
+| Ingestion | DuckDB tables + views + a described schema; 44 self-contained chunks | Numbers to SQL, prose to retrieval |
+| Retrieval | BM25 + `bge-small-en-v1.5`, merged with reciprocal rank fusion | Exact NumPy search — right-sized for 44 chunks |
+| Tools | SQL, spend simulator, document search | Guardrails in code: read-only SQL, trusted spend range |
+| Agent | LangGraph: agent ↔ tools → verify → answer | Deterministic grounding check; tool budget; follow-ups |
+| Evaluation | 39 golden questions in 8 categories | Expected answers computed from ground truth at run time |
+
+## Results
+
+<!-- RESULTS:START -->
+
+### Retrieval
+
+22 questions · embedder `BAAI/bge-small-en-v1.5` · hit = any relevant chunk retrieved
+
+| Mode | hit@1 | hit@3 | hit@5 | mrr |
+|---|---|---|---|---|
+| bm25 | 0.50 | 0.82 | 0.95 | 0.67 |
+| dense | 0.77 | 0.86 | 0.95 | 0.83 |
+| hybrid | 0.77 | 0.95 | 1.00 | 0.86 |
+
+### Agent (end to end)
+
+_Not run yet: `python -m mmm_rag.eval.run`._
+
+<!-- RESULTS:END -->
+
+Run `python -m mmm_rag.report` after an evaluation to refresh this section.
+
+## Run it
+
+Requires Python 3.11+ and a free Gemini API key from [Google AI Studio](https://aistudio.google.com).
+
+```powershell
 python -m venv .venv
-.venv\Scripts\activate          # Windows
+.venv\Scripts\activate
 pip install -r requirements.txt
 pip install -e .
-python -m mmm_rag.data.generate
-python -m mmm_rag.docs.build
-python -m mmm_rag.ingest.build
-python -m mmm_rag.retrieval.build
-pytest
+copy .env.example .env            # add GEMINI_API_KEY
+.\run_all.ps1                     # data → deck & docs → DuckDB & chunks → index → tests
+streamlit run app.py
 ```
 
-## Data (`data/outputs/`)
-| File | Contents |
-|---|---|
-| `weekly_input.csv` | Weekly spend by channel, price, distribution, competitor promo, sales — per market |
-| `contributions_weekly.csv` | Weekly contribution of every driver, per market |
-| `decomposition_summary.csv` | Total contribution and share of sales by driver |
-| `channel_summary.csv` | Spend, contribution, ROI with 90% interval, mROI — by period and market |
-| `response_curve_params.csv` | Adstock, saturation and coefficient per channel and market |
-| `response_curves.csv` | Contribution at 0–2× current spend, flagged for the trusted range |
-| `budget_scenarios.csv` | Same-budget reallocation that maximises media contribution |
-| `model_fit.csv` | R² and MAPE per market |
-| `ground_truth.json` | True parameters used for evaluation |
-
-## Documents (`docs/source/`)
-| File | Contents |
-|---|---|
-| `brewbloom_mmm_readout.pptx` | 12-slide results readout with native charts and speaker notes |
-| `model_card.md` | Model structure, transformations, metrics definitions, fit |
-| `variable_dictionary.md` | Every variable: definition, unit, source, transformation |
-| `caveats_faq.md` | Limitations and answers to common stakeholder questions |
-
-All numbers in the deck and documents come from `src/mmm_rag/docs/facts.py`, and tests fail if any
-committed document is out of date with the data.
-
-## Ingestion (`data/`)
-| Output | Contents |
-|---|---|
-| `mmm.duckdb` | All output tables, views (`v_channel_roi`, `v_roi_by_market`, `v_roi_by_year`) and a `schema_catalog` describing every column. Rebuilt locally, not committed |
-| `chunks.jsonl` | 44 self-contained text chunks: one per slide (text, tables, chart data, speaker notes), one per document section, one per FAQ question |
-
-## Retrieval
-Hybrid search: BM25 keyword scores and `BAAI/bge-small-en-v1.5` embeddings, merged with reciprocal rank
-fusion, with optional metadata filters (e.g. only caveats).
+Command line:
 
 ```bash
-python -m mmm_rag.retrieval.search "Should we stop spending on newspaper ads?"
-python -m mmm_rag.retrieval.evaluate      # scores bm25, dense and hybrid on 22 labelled questions
-```
-Results: [`evaluation/retrieval_results.md`](evaluation/retrieval_results.md).
-
-## Tools
-Three tools with provider-neutral JSON-schema specs, each returning content plus citations:
-
-| Tool | Answers | Guardrail |
-|---|---|---|
-| `query_mmm_data` | Any number, via read-only SQL on DuckDB | Read-only, no file/network access, single SELECT only, row cap, timeout |
-| `simulate_spend` | "What if we change spend?" using the response curves | Refuses changes outside 0.5×–1.5× of current spend |
-| `search_docs` | Explanations, methodology, caveats | Optional document-type filter |
-
-```bash
-python -m mmm_rag.tools.registry query_mmm_data "{\"sql\": \"SELECT channel, roi, mroi FROM v_channel_roi\"}"
-python -m mmm_rag.tools.registry simulate_spend "{\"changes\": [{\"channel\": \"search\", \"change_pct\": 20}]}"
+python -m mmm_rag.agent.chat --trace -q "Should we cut Print?"
+python -m mmm_rag.retrieval.search "newspaper ads"
+python -m mmm_rag.eval.run                  # end-to-end evaluation (~10 min on the free tier)
+python -m mmm_rag.retrieval.evaluate        # retrieval evaluation
+python -m mmm_rag.report                    # refresh the Results section above
 ```
 
-## Agent
-A LangGraph agent: Gemini chooses tools, sees their results, drafts a cited answer, and a grounding check
-verifies that every number in the draft came from a tool before it is returned.
+## Project layout
 
 ```
-agent ──(tool calls)──▶ tools ──▶ agent
-  └──(draft)──▶ verify ──(unsupported numbers, once)──▶ agent
-                   └──▶ answer with sources
+config/brand_config.yaml      ground-truth parameters (true ROIs, adstock, saturation, markets)
+src/mmm_rag/data/             synthetic data generator and media transforms
+src/mmm_rag/docs/             readout deck and document builders (one facts module)
+src/mmm_rag/ingest/           DuckDB loader with schema catalog; document chunker
+src/mmm_rag/retrieval/        embedders, BM25 and vector stores, hybrid retriever, retrieval eval
+src/mmm_rag/tools/            SQL, simulator and document-search tools with JSON-schema specs
+src/mmm_rag/agent/            LLM interface, Gemini adapter, LangGraph agent, grounding check
+src/mmm_rag/eval/             golden-set loader, deterministic scoring, runner and scorecard
+app.py                        Streamlit chat UI
+evaluation/                   golden set, retrieval set, run history, scorecard
+docs/decisions.md             every design decision and the alternative it beat
 ```
 
-```bash
-copy .env.example .env          # then add your Gemini API key from https://aistudio.google.com
-python -m mmm_rag.agent.chat --trace
-python -m mmm_rag.agent.chat -q "Should we cut Print?"
-```
+## Design highlights
 
-## Evaluation
-39 golden questions across 8 categories — lookups, comparisons, what-ifs, explanations, recommendations,
-refusals, adversarial prompts and follow-ups. Expected numbers are computed from ground truth at run time
-(SQL or the simulator), so the set stays correct if the data is regenerated. Scoring is deterministic: numbers,
-tool choice, citations, grounding, key points, refusals.
+- **The LLM never computes a number.** SQL and the simulator do; the prompt pushes arithmetic into SQL.
+- **Grounding check in code.** Every number in a draft must match a tool result at the draft's precision.
+  Failures go back once, then surface as a visible warning — never hidden.
+- **Guardrails in code, not in the prompt.** Read-only SQL with external access disabled and DuckDB's parser
+  allowing only a single SELECT; the simulator refuses spend changes outside the range the curves are
+  trusted for.
+- **Provider-neutral.** Tools are JSON-schema specs; the graph talks to a small LLM interface. Gemini is one
+  adapter, and a scripted fake drives every agent path in tests.
+- **Measured, not guessed.** Retrieval is scored with hit@k and MRR across BM25, dense and hybrid; the agent
+  with a 39-question golden set, compared run to run.
+- **Bugs caught by tests against ground truth**, including a simulator rounding issue that produced an
+  incremental ROI of −436,820 and a grounding-check hole that let an invented number verify itself.
 
-```bash
-python -m mmm_rag.eval.run                    # full run (~10 min on the free tier)
-python -m mmm_rag.eval.run --category what_if --delay 0
-```
-Latest results: [`evaluation/scorecard.md`](evaluation/scorecard.md). Every run is kept in `evaluation/runs/`
-and the scorecard compares each run with the previous one.
+Full reasoning, with the alternatives considered: [`docs/decisions.md`](docs/decisions.md).
 
-See [`docs/decisions.md`](docs/decisions.md) for design choices.
+## Limitations
+
+- Synthetic data from an additive model; real MMMs are often multiplicative and need a decomposition method.
+- Model outputs are written from the true process, not fitted; credible intervals are simulated.
+- One brand and one model version; the design supports more through metadata filters and versioned views.
+- Gemini's free tier may use inputs to improve Google's products — acceptable only because the data is
+  synthetic.
+
+## License
+
+MIT

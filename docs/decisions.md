@@ -235,3 +235,25 @@ pass rates by category and check, every failure with its expected value and answ
 started or stopped passing since the last run, so prompt changes are measured rather than guessed.
 
 **Errors do not stop a run.** A rate-limit or API error marks that question failed and the run continues.
+
+## Step 8 — UI, README and CI
+
+**Streamlit for the UI.** A chat app in one Python file, with no front-end build. The app shows what makes the
+system trustworthy, not just the answer: a grounding badge, the cited sources, and the tool trace.
+
+**Logic out of the app file.** Formatting helpers live in `mmm_rag.ui`, and the agent is injected through
+session state, so Streamlit's `AppTest` drives the real app with a fake agent: typing a question, clicking an
+example, the unverified-number warning, resetting, and the missing-key message.
+
+**Results in the README come from the runs.** `python -m mmm_rag.report` rewrites the Results section from
+the latest retrieval and agent evaluations, so the headline numbers cannot drift from what was measured.
+
+**CI without the model or the API.** Tests use the hashing embedder and a scripted LLM, so CI installs neither
+PyTorch nor the embedding model and needs no secrets. Stale-artifact tests make CI fail if the committed deck,
+documents or chunks no longer match the code. The suite is checked on Python 3.11, the version CI uses.
+
+**One script to rebuild everything.** `run_all.ps1` runs each stage in order and stops at the first failure,
+so a fresh clone gets to a working app in one command.
+
+**No public deployment for now.** A hosted demo would spend the free API quota on strangers' questions and
+needs a public repository; the README, scorecard and a screenshot carry the evidence instead.

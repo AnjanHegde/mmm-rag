@@ -6,4 +6,5 @@ __pycache__/
 data/mmm.duckdb
 data/mmm.duckdb.wal
 data/index/
+requirements-ci.txt
 *.egg-info/

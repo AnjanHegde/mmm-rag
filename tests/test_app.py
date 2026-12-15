@@ -1,0 +1,88 @@
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from mmm_rag.agent.graph import AgentAnswer, Source
+from mmm_rag.tools.base import Citation
+from mmm_rag.ui import EXAMPLES, body_text, escape_markdown, latest_run_summary, source_lines, trace_rows
+
+APP = str(Path(__file__).resolve().parents[1] / "app.py")
+
+
+def make_answer(question, verified=True):
+    text = "TV ROI is 1.80 [1]." if verified else "⚠ Some numbers in this answer could not be matched to the " \
+        "data and may be wrong: 9.99.\n\nTV ROI is 9.99 [1]."
+    sources = [Source(1, "query_mmm_data", [Citation("duckdb", "SELECT roi FROM v_channel_roi")], True)]
+    log = [{"tool": "query_mmm_data", "args": {"sql": "SELECT roi FROM v_channel_roi"}, "ok": True, "source": 1}]
+    return AgentAnswer(question, text, sources, log, verified, [] if verified else ["9.99"])
+
+
+class FakeAgent:
+    model_name = "fake-model"
+
+    def __init__(self, verified=True):
+        self.verified, self.asked, self.resets = verified, [], 0
+
+    def ask(self, question):
+        self.asked.append(question)
+        return make_answer(question, self.verified)
+
+    def reset(self):
+        self.resets += 1
+
+
+def run_app(agent):
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.session_state["agent"] = agent
+    return at.run()
+
+
+def test_app_answers_a_typed_question():
+    agent = FakeAgent()
+    at = run_app(agent)
+    at.chat_input[0].set_value("What is TV's ROI?").run()
+    assert agent.asked == ["What is TV's ROI?"]
+    assert any("TV ROI is 1.80" in m.value for m in at.markdown)
+    assert any("checked against the data" in c.value for c in at.caption)
+    assert not at.exception
+
+
+def test_example_button_asks_its_question():
+    agent = FakeAgent()
+    at = run_app(agent)
+    at.button(key=f"ex-{EXAMPLES[2][0]}").click().run()
+    assert agent.asked == [EXAMPLES[2][1]]
+
+
+def test_unverified_answer_shows_warning():
+    at = run_app(FakeAgent(verified=False))
+    at.chat_input[0].set_value("q").run()
+    assert at.warning and "9.99" in at.warning[0].value
+
+
+def test_new_conversation_clears_history():
+    agent = FakeAgent()
+    at = run_app(agent)
+    at.chat_input[0].set_value("q").run()
+    at.button[-1].click().run()
+    assert at.session_state["history"] == [] and agent.resets == 1
+
+
+def test_missing_key_shows_setup_message():
+    at = run_app(None)
+    assert at.error and "GEMINI_API_KEY" not in at.error[0].value and ".env" in at.error[0].value
+
+
+def test_helpers():
+    a = make_answer("q", verified=False)
+    assert body_text(a) == "TV ROI is 9.99 [1]."
+    assert source_lines(a) == ["[1] SQL: SELECT roi FROM v_channel_roi"]
+    assert trace_rows(a)[0]["status"] == "ok"
+    assert escape_markdown("$5") == r"\$5"
+
+
+def test_latest_run_summary(tmp_path):
+    assert latest_run_summary(tmp_path) is None
+    (tmp_path / "20260101-000000.json").write_text(
+        '{"timestamp": "20260101-000000", "model": "m", "summary": {"n": 39, "pass_rate": 0.9}}')
+    assert latest_run_summary(tmp_path)["pass_rate"] == 0.9

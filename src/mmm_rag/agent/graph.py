@@ -55,9 +55,13 @@ class AgentAnswer:
     verified: bool = True
     unsupported: list[str] = field(default_factory=list)
 
-    def render(self) -> str:
+    def shown_sources(self) -> list[Source]:
+        """Sources cited in the text; if none are cited, every successful source."""
         cited = {int(n) for group in CITE.findall(self.text) for n in group.split(",")}
-        shown = [s for s in self.sources if s.number in cited] or [s for s in self.sources if s.ok]
+        return [s for s in self.sources if s.number in cited] or [s for s in self.sources if s.ok]
+
+    def render(self) -> str:
+        shown = self.shown_sources()
         out = self.text
         if shown:
             out += "\n\nSources:\n" + "\n".join(f"[{s.number}] {s.describe()}" for s in shown)
@@ -151,6 +155,7 @@ class MMMAgent:
 
     def __init__(self, llm: LLM, registry: ToolRegistry, cfg: dict | None = None):
         self.graph = build_graph(llm, registry, cfg)
+        self.model_name = getattr(llm, "name", "")
         self.history: list[tuple[str, str]] = []
 
     def ask(self, question: str) -> AgentAnswer:
