@@ -4,9 +4,9 @@
 
 | Mode | hit@1 | hit@3 | hit@5 | mrr |
 |---|---|---|---|---|
-| bm25 | 0.45 | 0.77 | 0.91 | 0.62 |
-| dense | 0.77 | 0.86 | 0.91 | 0.82 |
-| hybrid | 0.73 | 0.91 | 0.95 | 0.81 |
+| bm25 | 0.50 | 0.82 | 0.95 | 0.67 |
+| dense | 0.77 | 0.86 | 0.95 | 0.83 |
+| hybrid | 0.77 | 0.95 | 1.00 | 0.86 |
 
 ## Rank of first relevant chunk per question
 
@@ -15,7 +15,7 @@
 | q01: What is adstock and how is it modelled? | 4 | 1 | 1 |
 | q02: Which channel gives the best return per rupee? | miss | 1 | 3 |
 | q03: Why did sales drop last year? | 1 | 1 | 1 |
-| q04: Should we stop spending on newspaper ads? | miss | miss | miss |
+| q04: Should we stop spending on newspaper ads? | 1 | 5 | 1 |
 | q05: What happens if we spend twice as much on search? | 3 | 1 | 2 |
 | q06: How reliable is the OOH ROI estimate? | 3 | 1 | 1 |
 | q07: What is the difference between ROI and marginal ROI? | 1 | 1 | 1 |

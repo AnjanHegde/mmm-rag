@@ -4,7 +4,7 @@ import pytest
 from mmm_rag.ingest.documents import load_chunks
 from mmm_rag.retrieval.embedders import HashingEmbedder
 from mmm_rag.retrieval.evaluate import evaluate, first_hit_rank, load_questions, score
-from mmm_rag.retrieval.retriever import Retriever, StaleIndexError
+from mmm_rag.retrieval.retriever import Retriever, StaleIndexError, expand_query
 from mmm_rag.retrieval.stores import BM25Index, NumpyVectorStore, reciprocal_rank_fusion, tokenize
 
 
@@ -79,6 +79,20 @@ def test_filters_accept_lists(retriever):
 def test_unknown_mode_is_rejected(retriever):
     with pytest.raises(ValueError):
         retriever.search("x", mode="fuzzy")
+
+
+def test_expand_query_adds_channel_names():
+    assert expand_query("Should we stop spending on newspaper ads?").endswith(" print")
+    assert expand_query("Billboards or Facebook?") == "Billboards or Facebook? meta ooh"
+
+
+def test_expand_query_leaves_other_queries_unchanged():
+    assert expand_query("What is the ROI of Print?") == "What is the ROI of Print?"
+
+
+def test_everyday_channel_words_find_the_channel(retriever):
+    results = retriever.search("Should we stop spending on newspaper ads?", k=3, mode="bm25")
+    assert results[0].chunk.title == "Should we cut Print?"
 
 
 def test_index_round_trip(chunks, retriever, tmp_path):

@@ -103,8 +103,15 @@ hundreds of thousands of vectors. `VectorStore` is a small interface, so a datab
 touching the retriever.
 
 **Hybrid search.** MMM text is full of exact terms (mROI, OOH, adstock, spend_meta) that keyword search
-matches precisely, while embeddings match paraphrases ("newspaper ads" for Print). Each covers the other's
-blind spot.
+matches precisely, while embeddings match paraphrases ("best return per rupee" for highest ROI). Each covers
+the other's blind spot.
+
+**Channel synonyms on the query.** Neither method linked "newspaper ads" to Print: the documents never say
+what Print, OOH or Meta are, and the small embedding model ranked the Print FAQ 13th. A short map of everyday
+words (newspaper → print, billboard → ooh, facebook → meta, google → search, television → tv) appends the
+channel name to the query. In evaluation it moved that question from a miss to rank 1 and made no other
+question worse. Writing the descriptions into the documents also fixed it but pushed three other questions
+down, because the extra words appear in every chunk. Ambiguous words ("social", "press") are left out.
 
 **Reciprocal rank fusion.** BM25 scores and cosine similarities are on different scales, so adding them needs
 tuned weights. RRF combines ranks instead: score = Σ 1/(60 + rank). It needs no tuning and is the common

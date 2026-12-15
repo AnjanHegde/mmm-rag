@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +17,22 @@ from mmm_rag.retrieval.stores import BM25Index, NumpyVectorStore, reciprocal_ran
 
 INDEX_DIR = ROOT / "data" / "index"
 MODES = ("bm25", "dense", "hybrid")
+
+# Everyday words for channels -> the channel names the documents use. The documents never say that
+# Print means newspapers or OOH means billboards, so neither BM25 nor the embedding model can bridge it.
+CHANNEL_SYNONYMS = {
+    "newspaper": "print", "newspapers": "print", "magazine": "print", "magazines": "print",
+    "billboard": "ooh", "billboards": "ooh", "outdoor": "ooh",
+    "facebook": "meta", "instagram": "meta",
+    "google": "search",
+    "television": "tv",
+}
+
+
+def expand_query(query: str) -> str:
+    """Appends the channel name for any everyday channel word in the query."""
+    extra = sorted({CHANNEL_SYNONYMS[w] for w in re.findall(r"[a-z]+", query.lower()) if w in CHANNEL_SYNONYMS})
+    return f"{query} {' '.join(extra)}" if extra else query
 
 
 class StaleIndexError(RuntimeError):
@@ -89,6 +106,7 @@ class Retriever:
             raise ValueError(f"mode must be one of {MODES}")
         allowed = self._allowed(filters)
         depth = max(4 * k, 20)
+        query = expand_query(query)
 
         dense_hits = self.dense.search(self.embedder.embed_query(query), depth, allowed) if mode != "bm25" else []
         bm25_hits = self.bm25.search(query, depth, allowed) if mode != "dense" else []
