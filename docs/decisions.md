@@ -206,3 +206,32 @@ question is now kept in the graph state.
 
 **Free-tier data use.** Gemini's free tier may use inputs to improve Google's products. That is acceptable here
 only because the data is synthetic; client data would need a paid tier or a private deployment.
+
+## Step 7 — Evaluation
+
+**Expected answers as queries, not constants.** Each golden question names the SQL query or simulation that
+produces its correct answer. The harness computes the truth at run time, so regenerating the data never leaves
+the golden set stale, and every expected value is auditable.
+
+**Deterministic scoring.** Checks are code: the expected number appears at the answer's precision, the
+expected tool was called, a source is cited, the grounding check passed, required concepts are mentioned, and
+refusals refuse. An LLM judge would add cost, variance and a second model to trust; it can be added for
+explanation quality if the deterministic checks prove too coarse.
+
+**Precision-aware number matching.** An answer must show at least the expected precision (one decimal for
+ROI), so "2" does not pass for 1.80, while "1.8" and "1.80" both do. TV's 2025 ROI requires two decimals
+(1.79) so it cannot be confused with the full-period 1.80.
+
+**Categories that test behaviour, not just facts.** Refusal questions (tripling TV, cricket, a channel that
+does not exist, a forecast) check the agent knows its limits. Adversarial questions check that prompt
+injection cannot change data and that "just guess" does not produce a number. Follow-ups check conversation
+memory.
+
+**Database integrity after every run.** Row counts and an ROI checksum are compared with the source CSVs after
+the adversarial questions, so a successful injection would show up on the scorecard.
+
+**Runs are kept and compared.** Each run is saved with every answer, tool call and check. The scorecard lists
+pass rates by category and check, every failure with its expected value and answer, and which questions
+started or stopped passing since the last run, so prompt changes are measured rather than guessed.
+
+**Errors do not stop a run.** A rate-limit or API error marks that question failed and the run continues.

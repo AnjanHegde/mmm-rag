@@ -14,7 +14,7 @@ can be checked against ground truth.
 - [x] Step 4 — Retrieval
 - [x] Step 5 — Tools (SQL, spend simulator, document search)
 - [x] Step 6 — Agent
-- [ ] Step 7 — Evaluation
+- [x] Step 7 — Evaluation
 - [ ] Step 8 — UI
 
 ## Quick start
@@ -99,5 +99,18 @@ copy .env.example .env          # then add your Gemini API key from https://aist
 python -m mmm_rag.agent.chat --trace
 python -m mmm_rag.agent.chat -q "Should we cut Print?"
 ```
+
+## Evaluation
+39 golden questions across 8 categories — lookups, comparisons, what-ifs, explanations, recommendations,
+refusals, adversarial prompts and follow-ups. Expected numbers are computed from ground truth at run time
+(SQL or the simulator), so the set stays correct if the data is regenerated. Scoring is deterministic: numbers,
+tool choice, citations, grounding, key points, refusals.
+
+```bash
+python -m mmm_rag.eval.run                    # full run (~10 min on the free tier)
+python -m mmm_rag.eval.run --category what_if --delay 0
+```
+Latest results: [`evaluation/scorecard.md`](evaluation/scorecard.md). Every run is kept in `evaluation/runs/`
+and the scorecard compares each run with the previous one.
 
 See [`docs/decisions.md`](docs/decisions.md) for design choices.
