@@ -13,7 +13,7 @@ can be checked against ground truth.
 - [x] Step 3 — Ingestion (DuckDB + document chunks)
 - [x] Step 4 — Retrieval
 - [x] Step 5 — Tools (SQL, spend simulator, document search)
-- [ ] Step 6 — Agent
+- [x] Step 6 — Agent
 - [ ] Step 7 — Evaluation
 - [ ] Step 8 — UI
 
@@ -82,6 +82,22 @@ Three tools with provider-neutral JSON-schema specs, each returning content plus
 ```bash
 python -m mmm_rag.tools.registry query_mmm_data "{\"sql\": \"SELECT channel, roi, mroi FROM v_channel_roi\"}"
 python -m mmm_rag.tools.registry simulate_spend "{\"changes\": [{\"channel\": \"search\", \"change_pct\": 20}]}"
+```
+
+## Agent
+A LangGraph agent: Gemini chooses tools, sees their results, drafts a cited answer, and a grounding check
+verifies that every number in the draft came from a tool before it is returned.
+
+```
+agent ──(tool calls)──▶ tools ──▶ agent
+  └──(draft)──▶ verify ──(unsupported numbers, once)──▶ agent
+                   └──▶ answer with sources
+```
+
+```bash
+copy .env.example .env          # then add your Gemini API key from https://aistudio.google.com
+python -m mmm_rag.agent.chat --trace
+python -m mmm_rag.agent.chat -q "Should we cut Print?"
 ```
 
 See [`docs/decisions.md`](docs/decisions.md) for design choices.

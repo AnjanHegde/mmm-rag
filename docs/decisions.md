@@ -167,3 +167,42 @@ changes below 0.01% as unchanged.
 
 **Provider-neutral specs.** Tools are plain Python classes with JSON-schema specs and a registry that
 dispatches by name. Step 6 can use Gemini, OpenAI or Claude without changing the tools.
+
+## Step 6 — Agent
+
+**LangGraph with explicit nodes.** The flow has a loop (agent ↔ tools) and a check (verify) that can send the
+agent back once. Writing it as a graph makes each step visible, separately testable and easy to extend (a
+reranker or a human-approval step becomes one more node).
+
+**Our own thin LLM interface.** The graph talks to a `generate(system, messages, tools)` method, not to a
+vendor SDK. Gemini is one adapter; a scripted fake is another. Tests drive every path of the graph offline,
+and switching to OpenAI or Claude means writing one adapter. The adapter replays Gemini's own message objects,
+which preserves its internal reasoning state between tool calls.
+
+**Grounding check.** Every number in a draft must match a number in the tool results (or the question) at the
+draft's precision, directly or as a percentage. Unsupported numbers send the draft back once with the list; if
+they remain, the answer is returned with a visible warning rather than hidden or silently edited. The check is
+deterministic code, so it cannot be talked out of its rule the way a second LLM judge could.
+
+**Tool budget.** At most 6 tool calls per question. When the budget is spent, the model keeps the tool
+definitions but is told it may not call them and must answer with what it has. This stops runaway loops
+without losing context.
+
+**Arithmetic in SQL.** The prompt tells the model to compute differences and totals in SQL, so derived numbers
+also come from a tool and pass the grounding check.
+
+**Numbered sources.** Each tool result is labelled "Source [n]" when the model sees it, the model cites [n]
+inline, and the rendered answer lists only the sources it cited, as an SQL query, a simulation, or a file and
+slide/section.
+
+**Short conversation memory.** The last 3 question–answer pairs are replayed (without old tool traces), so
+"and in East?" works while the context stays small.
+
+**Temperature 0.** Answers about results should be repeatable; creativity is not wanted.
+
+**Bugs the tests caught.** On a grounding retry the verifier treated the retry instruction, which quotes the
+bad numbers, as the user's question, so an invented number counted as evidence for itself. The original
+question is now kept in the graph state.
+
+**Free-tier data use.** Gemini's free tier may use inputs to improve Google's products. That is acceptable here
+only because the data is synthetic; client data would need a paid tier or a private deployment.
