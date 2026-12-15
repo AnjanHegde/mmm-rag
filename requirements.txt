@@ -4,4 +4,6 @@ scipy>=1.11
 pyyaml>=6.0
 python-pptx>=1.0
 duckdb>=1.1
+rank-bm25>=0.2.2
+sentence-transformers>=3.0
 pytest>=8.0

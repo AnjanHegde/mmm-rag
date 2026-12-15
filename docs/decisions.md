@@ -89,3 +89,39 @@ and tested on its own, and the embedding model can change without re-parsing doc
 
 **Chunk size.** The largest chunk is about 1,750 characters (roughly 450 tokens), inside the 512-token
 window of common small embedding models. A test enforces a ceiling.
+
+## Step 4 — Retrieval
+
+**Embedding model: `BAAI/bge-small-en-v1.5`.** Small enough for CPU, strong for its size on retrieval
+benchmarks, and a 512-token window that fits the largest chunk (~450 tokens). `all-MiniLM-L6-v2` stops at
+256 tokens and would silently cut off speaker notes on longer slides. BGE expects an instruction prefix on
+queries but not on documents; the embedder adds it.
+
+**Exact search in NumPy, behind an interface.** With 44 chunks, brute-force cosine similarity is exact and
+takes microseconds. Approximate indexes (HNSW in Chroma, FAISS) trade accuracy for speed and only pay off at
+hundreds of thousands of vectors. `VectorStore` is a small interface, so a database can replace it without
+touching the retriever.
+
+**Hybrid search.** MMM text is full of exact terms (mROI, OOH, adstock, spend_meta) that keyword search
+matches precisely, while embeddings match paraphrases ("newspaper ads" for Print). Each covers the other's
+blind spot.
+
+**Reciprocal rank fusion.** BM25 scores and cosine similarities are on different scales, so adding them needs
+tuned weights. RRF combines ranks instead: score = Σ 1/(60 + rank). It needs no tuning and is the common
+default in production search.
+
+**Metadata filters applied before ranking.** Filtering first guarantees k results from the allowed set;
+filtering after can leave fewer than k.
+
+**Index tied to its inputs.** The saved index records the embedder name and a fingerprint of the chunks.
+Loading it with a different model or changed chunks raises an error instead of returning wrong results.
+
+**Labelled evaluation set.** 22 realistic questions, each mapped to the chunks a good answer needs, scored by
+hit@1/3/5 and MRR for each mode. Labels reference slides and section titles, not IDs, so they stay readable,
+and a test fails if any label stops resolving.
+
+**Offline tests.** Unit tests use a hashing embedder (no model download), so the suite runs in seconds and in
+CI. The real model is only needed for the evaluation run.
+
+**No reranker yet.** A cross-encoder reranker adds latency and a second model. It is added only if the
+evaluation shows relevant chunks retrieved but ranked too low.

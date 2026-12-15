@@ -11,7 +11,7 @@ can be checked against ground truth.
 - [x] Step 1 — Synthetic brand and MMM outputs
 - [x] Step 2 — Readout deck and supporting documents
 - [x] Step 3 — Ingestion (DuckDB + document chunks)
-- [ ] Step 4 — Retrieval
+- [x] Step 4 — Retrieval
 - [ ] Step 5 — Tools (SQL, spend simulator)
 - [ ] Step 6 — Agent
 - [ ] Step 7 — Evaluation
@@ -26,6 +26,7 @@ pip install -e .
 python -m mmm_rag.data.generate
 python -m mmm_rag.docs.build
 python -m mmm_rag.ingest.build
+python -m mmm_rag.retrieval.build
 pytest
 ```
 
@@ -58,5 +59,15 @@ committed document is out of date with the data.
 |---|---|
 | `mmm.duckdb` | All output tables, views (`v_channel_roi`, `v_roi_by_market`, `v_roi_by_year`) and a `schema_catalog` describing every column. Rebuilt locally, not committed |
 | `chunks.jsonl` | 44 self-contained text chunks: one per slide (text, tables, chart data, speaker notes), one per document section, one per FAQ question |
+
+## Retrieval
+Hybrid search: BM25 keyword scores and `BAAI/bge-small-en-v1.5` embeddings, merged with reciprocal rank
+fusion, with optional metadata filters (e.g. only caveats).
+
+```bash
+python -m mmm_rag.retrieval.search "Should we stop spending on newspaper ads?"
+python -m mmm_rag.retrieval.evaluate      # scores bm25, dense and hybrid on 22 labelled questions
+```
+Results: [`evaluation/retrieval_results.md`](evaluation/retrieval_results.md).
 
 See [`docs/decisions.md`](docs/decisions.md) for design choices.
