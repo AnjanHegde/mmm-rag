@@ -1,0 +1,116 @@
+# Ground-truth configuration for the synthetic Brewbloom MMM.
+# Every number the RAG system reports is traceable to a value in this file.
+
+brand: Brewbloom
+category: Instant Coffee
+country: India
+currency_unit: INR lakh
+model_version: brewbloom_v1
+seed: 42
+
+calendar:
+  start_date: "2024-01-01"   # Monday
+  n_weeks: 104
+
+markets:
+  # size scales base sales and media spend
+  North: 1.2
+  South: 1.0
+  East: 0.8
+  West: 1.0
+
+base:
+  weekly_base_sales: 120.0      # INR lakh per week for a market of size 1.0
+  noise_pct: 0.03               # residual sd as a share of base
+
+seasonality:
+  amplitude_pct: 0.12           # winter peak for hot beverages
+  peak_week_of_year: 2
+
+controls:
+  price:
+    reference_index: 1.0
+    hike_week: 60               # 0-based week index of the price increase
+    hike_pct: 0.08
+    elasticity: -1.2            # contribution = base * elasticity * (index - reference)
+  distribution:
+    start_nd: 72.0
+    end_nd: 80.0
+    reference_nd: 70.0
+    coefficient: 1.5            # contribution = base * coefficient * (nd - reference) / 100
+  competitor_promo:
+    probability: 0.15
+    effect_pct: -0.06
+
+hierarchy:
+  market_sigma: 0.15            # lognormal sd of market-level media multipliers
+
+trusted_spend_range: [0.5, 1.5] # spend multipliers the response curves are trusted for
+
+credible_interval: 0.90
+
+channels:
+  # pattern: flighted | always_on | sporadic
+  # weekly_spend: INR lakh per active week for a market of size 1.0
+  # true_roi: national ROI the generator calibrates to
+  # theta: adstock decay; k_mult: half-saturation as a multiple of mean adstocked spend
+  # shape: Hill shape; roi_uncertainty: lognormal sd of the simulated posterior
+  tv:
+    label: TV
+    pattern: flighted
+    weekly_spend: 18.0
+    flights_per_year: 4
+    flight_length: 6
+    true_roi: 1.8
+    theta: 0.6
+    k_mult: 1.0
+    shape: 2.0
+    roi_uncertainty: 0.15
+  youtube:
+    label: YouTube
+    pattern: always_on
+    weekly_spend: 4.0
+    true_roi: 2.5
+    theta: 0.3
+    k_mult: 1.2
+    shape: 1.0
+    roi_uncertainty: 0.18
+  meta:
+    label: Meta
+    pattern: always_on
+    weekly_spend: 3.5
+    true_roi: 2.2
+    theta: 0.2
+    k_mult: 1.2
+    shape: 1.0
+    roi_uncertainty: 0.18
+  search:
+    label: Search
+    pattern: always_on
+    weekly_spend: 2.5
+    true_roi: 3.5
+    theta: 0.0
+    k_mult: 1.5
+    shape: 1.0
+    roi_uncertainty: 0.12
+  print:
+    label: Print
+    pattern: sporadic
+    weekly_spend: 6.0
+    active_weeks_per_year: 8
+    true_roi: 0.8
+    theta: 0.3
+    k_mult: 0.8
+    shape: 1.5
+    roi_uncertainty: 0.35
+  ooh:
+    label: OOH
+    pattern: flighted
+    weekly_spend: 5.0
+    flights_per_year: 2
+    flight_length: 4
+    true_roi: 1.1
+    theta: 0.4
+    k_mult: 0.9
+    shape: 1.5
+    roi_uncertainty: 0.30

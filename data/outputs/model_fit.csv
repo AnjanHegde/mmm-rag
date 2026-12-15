@@ -1,0 +1,6 @@
+market,r2,mape_pct,n_weeks,model_version
+North,0.9455,2.002,104,brewbloom_v1
+South,0.9423,1.6758,104,brewbloom_v1
+East,0.9772,1.5,104,brewbloom_v1
+West,0.9524,1.7685,104,brewbloom_v1
+ALL,0.9877,0.8824,104,brewbloom_v1
