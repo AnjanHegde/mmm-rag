@@ -19,8 +19,7 @@ All data is synthetic, generated from a known process for two fictional brands: 
 India, money in ₹ lakh) and *Frostleaf* (ready-to-drink iced tea, United States, money in $ thousand). Because
 the true parameters are known, every answer can be scored against ground truth.
 
-<!-- After taking a screenshot of the app, save it as docs/screenshot.png and uncomment the next line. -->
-<!-- ![App screenshot](docs/screenshot.png) -->
+![The assistant answering "Show a chart of TV's ROI in each market": a verified answer with the numbers and a bar chart](docs/screenshot.png)
 
 ## Architecture
 
