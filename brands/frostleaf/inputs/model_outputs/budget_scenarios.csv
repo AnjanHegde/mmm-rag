@@ -1,7 +1,7 @@
 channel,current_spend,optimal_spend,change_pct,current_contribution,optimal_contribution,scenario,model_version
-tv,18831.8925,17808.7966,-5.4328,30131.028,29127.0528,same_budget_reallocation,frostleaf_v1
-youtube,8165.8566,8751.1053,7.167,16331.7131,16949.6896,same_budget_reallocation,frostleaf_v1
-meta,9548.6043,11809.0296,23.6728,21961.7899,24521.398,same_budget_reallocation,frostleaf_v1
-search,5489.8909,7685.8436,39.9999,16469.6726,19873.2993,same_budget_reallocation,frostleaf_v1
-influencer,3058.8275,1835.2996,-39.9999,2141.1793,1740.8656,same_budget_reallocation,frostleaf_v1
-retail_media,6987.513,4192.51,-40.0,9083.7669,6904.9915,same_budget_reallocation,frostleaf_v1
+tv,18831.89,17808.8,-5.43,30131.03,29127.05,same_budget_reallocation,frostleaf_v1
+youtube,8165.86,8751.11,7.17,16331.71,16949.69,same_budget_reallocation,frostleaf_v1
+meta,9548.6,11809.03,23.67,21961.79,24521.4,same_budget_reallocation,frostleaf_v1
+search,5489.89,7685.85,40.0,16469.67,19873.3,same_budget_reallocation,frostleaf_v1
+influencer,3058.83,1835.3,-40.0,2141.18,1740.86,same_budget_reallocation,frostleaf_v1
+retail_media,6987.51,4192.51,-40.0,9083.77,6904.99,same_budget_reallocation,frostleaf_v1

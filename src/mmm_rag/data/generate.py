@@ -248,10 +248,31 @@ def generate(cfg: dict) -> dict[str, pd.DataFrame | dict]:
         return sum(media_response(spend[m][ch] * k, **vars(params[(ch, m)])).sum()
                    for ch, k in zip(channels, mults) for m in markets)
 
-    res = minimize(lambda k: -total_media(k), x0=np.ones(len(channels)), method="SLSQP",
-                   bounds=[(lo, hi)] * len(channels),
-                   constraints=[{"type": "eq", "fun": lambda k: k @ totals - totals.sum()}])
-    opt = res.x
+    # Adstock is linear, so scaling a channel's spend by k scales its adstock by k: the exact gradient is
+    # sum over weeks of beta * hill'(k * adstock) * adstock
+    adstocked = {(ch, m): geometric_adstock(spend[m][ch], params[(ch, m)].theta) for ch in channels for m in markets}
+
+    def media_gradient(mults):
+        grad = []
+        for ch, k in zip(channels, mults):
+            g = 0.0
+            for m in markets:
+                p, a = params[(ch, m)], adstocked[(ch, m)]
+                x = k * a
+                g += (p.beta * p.shape * x ** (p.shape - 1) * p.k ** p.shape / (x ** p.shape + p.k ** p.shape) ** 2
+                      * a).sum()
+            grad.append(g)
+        return np.array(grad)
+
+    # Objective as a share of current contribution and the budget as spend shares, so both are near 1, and
+    # an exact gradient: with finite differences on raw units SLSQP's line search is fragile and its answer
+    # varies by platform
+    base, weights = total_media(np.ones(len(channels))), totals / totals.sum()
+    res = minimize(lambda k: -total_media(k) / base, x0=np.ones(len(channels)), method="SLSQP",
+                   jac=lambda k: -media_gradient(k) / base, bounds=[(lo, hi)] * len(channels),
+                   constraints=[{"type": "eq", "fun": lambda k: k @ weights - 1.0, "jac": lambda k: weights}],
+                   options={"ftol": 1e-15, "maxiter": 500})
+    opt = np.clip(res.x, lo, hi)
     budget = pd.DataFrame({
         "channel": channels,
         "current_spend": totals,
@@ -298,7 +319,8 @@ def write_outputs(outputs: dict, out_dir: Path | None = None) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, obj in outputs.items():
         if isinstance(obj, pd.DataFrame):
-            obj.round(4).to_csv(out_dir / f"{name}.csv", index=False)
+            # Optimiser results to 2 decimals: last-digit noise between platforms must not change the file
+            obj.round(2 if name == "budget_scenarios" else 4).to_csv(out_dir / f"{name}.csv", index=False)
         else:
             (out_dir / f"{name}.json").write_text(json.dumps(obj, indent=2))
 

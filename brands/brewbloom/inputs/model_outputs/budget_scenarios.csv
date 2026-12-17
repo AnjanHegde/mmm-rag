@@ -1,7 +1,7 @@
 channel,current_spend,optimal_spend,change_pct,current_contribution,optimal_contribution,scenario,model_version
-tv,3489.314,3265.1638,-6.4239,6280.7652,6009.2655,same_budget_reallocation,brewbloom_v1
-youtube,1667.6528,1808.2365,8.43,4169.132,4353.6731,same_budget_reallocation,brewbloom_v1
-meta,1471.8089,1386.9929,-5.7627,3237.9795,3133.5418,same_budget_reallocation,brewbloom_v1
-search,1047.4513,1571.1769,50.0,3666.0795,4581.4534,same_budget_reallocation,brewbloom_v1
-print,381.4909,190.7454,-50.0,305.1927,225.0561,same_budget_reallocation,brewbloom_v1
-ooh,329.1956,164.5978,-50.0,362.1152,288.0648,same_budget_reallocation,brewbloom_v1
+tv,3489.31,3265.16,-6.42,6280.77,6009.27,same_budget_reallocation,brewbloom_v1
+youtube,1667.65,1808.24,8.43,4169.13,4353.67,same_budget_reallocation,brewbloom_v1
+meta,1471.81,1386.99,-5.76,3237.98,3133.54,same_budget_reallocation,brewbloom_v1
+search,1047.45,1571.18,50.0,3666.08,4581.45,same_budget_reallocation,brewbloom_v1
+print,381.49,190.75,-50.0,305.19,225.06,same_budget_reallocation,brewbloom_v1
+ooh,329.2,164.6,-50.0,362.12,288.06,same_budget_reallocation,brewbloom_v1

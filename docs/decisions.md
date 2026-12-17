@@ -418,3 +418,19 @@ Changes:
 
 A test caught a bug while building this: the welcome loop reused the name `question`, overwriting the user's
 question with the last card's text, so every typed question was replaced.
+
+## Budget optimiser: same answer on every platform
+
+**Bug found by CI.** Linux CI failed where Windows passed: Frostleaf's budget optimisation reported failure,
+and Brewbloom's `budget_scenarios.csv` differed in the fourth decimal, which the byte-for-byte freshness test
+caught. Only that file differed; every other output matched exactly. The cause was the optimisation itself:
+SLSQP worked on raw units (objective in thousands of sales, variables near 1) with finite-difference
+gradients, so its line search was fragile and stopped on a flat objective with the multipliers only accurate
+to about 1e-6. Different maths libraries took different paths, and Search ended at +39.9999% instead of its
++40% limit.
+
+Fix, in the generator rather than the tests: the objective is a share of current contribution and the budget
+constraint uses spend shares, so both are near 1; SLSQP gets the exact gradient (adstock is linear in spend,
+so it is the Hill derivative times the adstocked spend); and the budget table is written to 2 decimals. Eight
+perturbed starting points now give byte-identical output, on scipy 1.17 and 1.18. Three numbers in the
+Brewbloom deck moved by 0.1 as the optimum became exact.
