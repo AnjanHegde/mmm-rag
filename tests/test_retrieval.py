@@ -4,7 +4,7 @@ import pytest
 from mmm_rag.ingest.documents import load_chunks
 from mmm_rag.retrieval.embedders import HashingEmbedder
 from mmm_rag.retrieval.evaluate import evaluate, first_hit_rank, load_questions, score
-from mmm_rag.retrieval.retriever import Retriever, StaleIndexError, expand_query
+from mmm_rag.retrieval.retriever import Retriever, StaleIndexError, channel_synonyms, expand_query
 from mmm_rag.retrieval.stores import BM25Index, NumpyVectorStore, reciprocal_rank_fusion, tokenize
 
 
@@ -88,6 +88,14 @@ def test_expand_query_adds_channel_names():
 
 def test_expand_query_leaves_other_queries_unchanged():
     assert expand_query("What is the ROI of Print?") == "What is the ROI of Print?"
+
+
+def test_synonyms_come_from_each_channels_aliases():
+    cfg = {"channels": {"retail": {"label": "Retail", "aliases": ["Amazon", "flipkart"]}, "tv": {"label": "TV"}}}
+    synonyms = channel_synonyms(cfg)
+    assert synonyms == {"amazon": "retail", "flipkart": "retail"}
+    assert expand_query("Is Amazon worth it?", synonyms) == "Is Amazon worth it? retail"
+    assert expand_query("Should we cut newspapers?", synonyms) == "Should we cut newspapers?"
 
 
 def test_everyday_channel_words_find_the_channel(retriever):

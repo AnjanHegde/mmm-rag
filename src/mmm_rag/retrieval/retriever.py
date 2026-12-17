@@ -17,20 +17,19 @@ from mmm_rag.retrieval.stores import BM25Index, NumpyVectorStore, reciprocal_ran
 
 MODES = ("bm25", "dense", "hybrid")
 
-# Everyday words for channels -> the channel names the documents use. The documents never say that
-# Print means newspapers or OOH means billboards, so neither BM25 nor the embedding model can bridge it.
-CHANNEL_SYNONYMS = {
-    "newspaper": "print", "newspapers": "print", "magazine": "print", "magazines": "print",
-    "billboard": "ooh", "billboards": "ooh", "outdoor": "ooh",
-    "facebook": "meta", "instagram": "meta",
-    "google": "search",
-    "television": "tv",
-}
+def channel_synonyms(cfg: dict) -> dict[str, str]:
+    """Everyday word -> the channel name the documents use, from each channel's aliases in brand.yaml.
+
+    The documents never say that Print means newspapers or OOH means billboards, so neither BM25 nor the
+    embedding model can bridge it.
+    """
+    return {alias.lower(): c["label"].lower() for c in cfg["channels"].values() for alias in c.get("aliases", [])}
 
 
-def expand_query(query: str) -> str:
-    """Appends the channel name for any everyday channel word in the query."""
-    extra = sorted({CHANNEL_SYNONYMS[w] for w in re.findall(r"[a-z]+", query.lower()) if w in CHANNEL_SYNONYMS})
+def expand_query(query: str, synonyms: dict[str, str] | None = None) -> str:
+    """Appends the channel name for any everyday channel word in the query (default: the active brand's)."""
+    synonyms = channel_synonyms(get_brand().config) if synonyms is None else synonyms
+    extra = sorted({synonyms[w] for w in re.findall(r"[a-z]+", query.lower()) if w in synonyms})
     return f"{query} {' '.join(extra)}" if extra else query
 
 
@@ -56,9 +55,11 @@ def fingerprint(chunks: list[Chunk]) -> str:
 
 
 class Retriever:
-    def __init__(self, chunks: list[Chunk], embedder: Embedder, vectors: np.ndarray | None = None):
+    def __init__(self, chunks: list[Chunk], embedder: Embedder, vectors: np.ndarray | None = None,
+                 synonyms: dict[str, str] | None = None):
         self.chunks = chunks
         self.embedder = embedder
+        self.synonyms = channel_synonyms(get_brand().config) if synonyms is None else synonyms
         if vectors is None:
             vectors = embedder.embed_documents([c.text for c in chunks])
         if len(vectors) != len(chunks):
@@ -79,7 +80,8 @@ class Retriever:
         return index_dir
 
     @classmethod
-    def load(cls, chunks: list[Chunk], embedder: Embedder, index_dir: Path | None = None) -> "Retriever":
+    def load(cls, chunks: list[Chunk], embedder: Embedder, index_dir: Path | None = None,
+             synonyms: dict[str, str] | None = None) -> "Retriever":
         index_dir = index_dir or get_brand().index_dir
         manifest_path = index_dir / "manifest.json"
         if not manifest_path.exists():
@@ -89,7 +91,7 @@ class Retriever:
             raise StaleIndexError(f"index was built with {manifest['embedder']}, not {embedder.name}; rebuild it")
         if manifest["fingerprint"] != fingerprint(chunks):
             raise StaleIndexError("chunks changed since the index was built; run python -m mmm_rag.retrieval.build")
-        return cls(chunks, embedder, np.load(index_dir / "vectors.npy"))
+        return cls(chunks, embedder, np.load(index_dir / "vectors.npy"), synonyms)
 
     # ------------------------------------------------------------ search
 
@@ -107,7 +109,7 @@ class Retriever:
             raise ValueError(f"mode must be one of {MODES}")
         allowed = self._allowed(filters)
         depth = max(4 * k, 20)
-        query = expand_query(query)
+        query = expand_query(query, self.synonyms)
 
         dense_hits = self.dense.search(self.embedder.embed_query(query), depth, allowed) if mode != "bm25" else []
         bm25_hits = self.bm25.search(query, depth, allowed) if mode != "dense" else []

@@ -86,8 +86,13 @@ class AgentState(TypedDict):
 
 def system_prompt(cfg: dict) -> str:
     period = f"the {cfg['calendar']['n_weeks']} weeks starting {cfg['calendar']['start_date']}"
+    low, high = cfg["trusted_spend_range"]
+    spend_range = f"{round((low - 1) * 100):+d}% to {round((high - 1) * 100):+d}%"
+    unit_words = cfg["currency_unit"].split()   # "INR lakh": the code, then the scale word if any
+    money_example = f"{cfg['currency_symbol']}1,234" + "".join(f" {w}" for w in unit_words[1:])
     return SYSTEM_PROMPT.format(brand=cfg["brand"], model_version=cfg["model_version"], category=cfg["category"],
-                                country=cfg["country"], period=period)
+                                country=cfg["country"], period=period, spend_range=spend_range,
+                                currency_unit=cfg["currency_unit"], money_example=money_example)
 
 
 def build_graph(llm: LLM, registry: ToolRegistry, cfg: dict | None = None):

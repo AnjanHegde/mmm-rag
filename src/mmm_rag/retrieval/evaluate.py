@@ -15,7 +15,7 @@ import yaml
 from mmm_rag.brand import get_brand
 from mmm_rag.ingest.documents import Chunk, load_chunks
 from mmm_rag.retrieval.embedders import get_embedder
-from mmm_rag.retrieval.retriever import MODES, Retriever, StaleIndexError
+from mmm_rag.retrieval.retriever import MODES, Retriever, StaleIndexError, channel_synonyms
 
 KS = (1, 3, 5)
 
@@ -90,10 +90,11 @@ def main() -> None:
     brand = get_brand(args.brand)
     chunks = load_chunks(brand.chunks_path)
     embedder = get_embedder(args.embedder)
+    synonyms = channel_synonyms(brand.config)
     try:
-        retriever = Retriever.load(chunks, embedder, brand.index_dir)
+        retriever = Retriever.load(chunks, embedder, brand.index_dir, synonyms)
     except StaleIndexError:
-        retriever = Retriever(chunks, embedder)
+        retriever = Retriever(chunks, embedder, synonyms=synonyms)
     questions = load_questions(chunks, brand.retrieval_set_path)
     metrics, ranks = evaluate(retriever, questions)
     text = report(metrics, ranks, questions, embedder.name)

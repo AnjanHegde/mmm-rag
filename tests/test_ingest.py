@@ -5,7 +5,7 @@ import pytest
 from mmm_rag.brand import get_brand
 from mmm_rag.data.generate import load_config
 from mmm_rag.ingest.documents import build_chunks, load_chunks, parse_deck
-from mmm_rag.ingest.structured import CATALOG, VIEWS, build_database, describe_schema
+from mmm_rag.ingest.structured import TABLES, VIEWS, build_database, catalog, describe_schema
 
 BRAND = get_brand("brewbloom")
 DEFAULT_OUTPUT, SOURCE_DIR, CHUNKS_PATH = BRAND.outputs_dir, BRAND.docs_dir, BRAND.chunks_path
@@ -28,7 +28,7 @@ def chunks(tmp_path_factory):
 
 def test_tables_match_csv_row_counts(db):
     con, _ = db
-    for table in CATALOG:
+    for table in TABLES:
         expected = len(pd.read_csv(DEFAULT_OUTPUT / f"{table}.csv"))
         assert con.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == expected
 
@@ -53,14 +53,41 @@ def test_every_column_is_described(db):
         "WHERE column_name IS NOT NULL AND (description IS NULL OR description = '')").fetchall()
     assert missing == []
     described = {r[0] for r in con.execute("SELECT DISTINCT object_name FROM schema_catalog").fetchall()}
-    assert described == set(CATALOG) | set(VIEWS)
+    assert described == set(TABLES) | set(VIEWS)
 
 
 def test_describe_schema_mentions_every_object(db):
     _, path = db
     text = describe_schema(path)
-    for name in list(CATALOG) + list(VIEWS):
+    for name in TABLES + list(VIEWS):
         assert f"`{name}`" in text
+
+
+def test_catalog_uses_the_brands_own_terms():
+    cfg = load_config()
+    cfg.update(currency_unit="USD thousand", markets={"Coast": 1.0, "Inland": 1.0}, model_version="other_v2")
+    cfg["channels"] = {"tv": {"label": "TV"}, "radio": {"label": "Radio"}}
+    described = catalog(cfg, ["2023"])
+    weekly = described["weekly_input"][1]
+    assert weekly["spend_radio"] == "Radio media spend in USD thousand for the week"
+    assert weekly["market"] == "Market: Coast or Inland"
+    summary = described["channel_summary"][1]
+    assert summary["period"] == "'2023' or 'FULL' (whole model period)"
+    assert summary["channel"] == "Media channel code: tv, radio"
+    assert "other_v2" in summary["model_version"]
+
+
+def test_undescribed_column_is_reported(tmp_path):
+    import shutil
+    csv_dir = tmp_path / "csv"
+    shutil.copytree(DEFAULT_OUTPUT, csv_dir)
+    weekly = pd.read_csv(csv_dir / "weekly_input.csv").assign(weather_index=1.0)
+    weekly.to_csv(csv_dir / "weekly_input.csv", index=False)
+    with pytest.raises(ValueError, match="weekly_input.weather_index has no description"):
+        build_database(csv_dir, tmp_path / "x.duckdb")
+    cfg = load_config()
+    cfg["control_descriptions"] = {"weather_index": "Temperature relative to normal"}
+    build_database(csv_dir, tmp_path / "y.duckdb", cfg)
 
 
 # ---------------------------------------------------------------- documents

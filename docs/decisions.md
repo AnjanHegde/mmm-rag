@@ -300,3 +300,10 @@ impossible by construction. Cross-brand questions are out of scope until they ge
 **Moved without changing behaviour first.** Brewbloom moved into `brands/brewbloom/` with `git mv` (history
 kept) before any other multi-brand work. Rebuilding from scratch reproduced the data, documents, chunks and
 retrieval scores exactly; the deck differed only in the creation timestamps of its embedded chart workbooks.
+
+**Brand wording comes from brand.yaml.** The currency (unit, symbol, word), the trusted spend range, market and
+channel names, calendar years and the channel synonyms used by search are read from the brand's configuration;
+the schema catalog is built from it at load time. Each channel lists its everyday names under `aliases`. A
+column the catalog does not know stops the build with a message naming it, rather than reaching the model
+undescribed; a brand with other control variables describes them under `control_descriptions`. For
+Brewbloom, the tool descriptions and system prompt the model sees are byte-for-byte what they were before.

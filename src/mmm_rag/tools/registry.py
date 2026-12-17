@@ -29,7 +29,7 @@ class ToolRegistry:
             brand = brand or get_brand()
         db_path = db_path or brand.db_path
         cfg = cfg or brand.config
-        self.tools = {t.name: t for t in [SQLTool(db_path), SpendSimulator(db_path, cfg)]}
+        self.tools = {t.name: t for t in [SQLTool(db_path, cfg), SpendSimulator(db_path, cfg)]}
         if retriever is not None:
             doc_tool = DocSearchTool(retriever)
             self.tools[doc_tool.name] = doc_tool
@@ -55,10 +55,11 @@ class ToolRegistry:
 def default_registry(brand: Brand | None = None) -> ToolRegistry:
     from mmm_rag.ingest.documents import load_chunks
     from mmm_rag.retrieval.embedders import get_embedder
-    from mmm_rag.retrieval.retriever import Retriever
+    from mmm_rag.retrieval.retriever import Retriever, channel_synonyms
 
     brand = brand or get_brand()
-    retriever = Retriever.load(load_chunks(brand.chunks_path), get_embedder("bge"), brand.index_dir)
+    retriever = Retriever.load(load_chunks(brand.chunks_path), get_embedder("bge"), brand.index_dir,
+                               channel_synonyms(brand.config))
     return ToolRegistry(retriever, brand=brand)
 
 

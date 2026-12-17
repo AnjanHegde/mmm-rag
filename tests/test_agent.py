@@ -172,6 +172,17 @@ def test_system_prompt_names_the_brand_and_rules(registry):
     assert "Brewbloom" in system and "brewbloom_v1" in system and "Source [n]" in system
 
 
+def test_system_prompt_uses_the_brands_currency_and_range():
+    from mmm_rag.agent.graph import system_prompt
+    from mmm_rag.data.generate import load_config
+    cfg = load_config()
+    cfg.update(brand="Other", currency_unit="USD thousand", currency_symbol="$", trusted_spend_range=[0.7, 1.3])
+    text = system_prompt(cfg)
+    assert "Money is in USD thousand; write it as $1,234 thousand." in text
+    assert "within -30% to +30% per channel" in text
+    assert "₹" not in text and "lakh" not in text and "Other MMM" in text
+
+
 def test_graph_has_expected_nodes(registry):
     graph = build_graph(ScriptedLLM([]), registry)
     assert {"agent", "tools", "verify"} <= set(graph.get_graph().nodes)

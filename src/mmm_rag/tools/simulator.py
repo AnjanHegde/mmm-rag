@@ -29,6 +29,7 @@ class SpendSimulator:
         self.markets = list(cfg["markets"])
         self.low, self.high = cfg["trusted_spend_range"]
         self.version = cfg["model_version"]
+        self.unit, self.word = cfg["currency_unit"], cfg["currency_word"]
 
         con = duckdb.connect(str(db_path), read_only=True)
         try:
@@ -50,7 +51,7 @@ class SpendSimulator:
                 f"Changes must keep each channel between {self.low}x and {self.high}x of its current spend "
                 f"(i.e. {int((self.low - 1) * 100)}% to +{int((self.high - 1) * 100)}%); larger changes are "
                 "refused because the response curves are not reliable there. Use this for 'what if we "
-                "increase/cut/move budget' questions. Money is in INR lakh."
+                f"increase/cut/move budget' questions. Money is in {self.unit}."
             ),
             "parameters": {
                 "type": "object",
@@ -121,12 +122,12 @@ class SpendSimulator:
         rows.append(("Total", "", *totals, d_contrib))
         table = markdown_table(["Channel", "Change", "Current spend", "New spend", "Current contribution",
                                 "New contribution", "Change in contribution"], rows)
-        summary = [f"Market: {market}. Full model period. Money in INR lakh.",
+        summary = [f"Market: {market}. Full model period. Money in {self.unit}.",
                    f"Net change in spend: {d_spend:+,.1f}. Net change in media-driven sales: {d_contrib:+,.1f}."]
         # Rounded inputs can leave a tiny residual on a same-budget plan; treat <0.01% as unchanged
         if abs(d_spend) > 1e-4 * totals[0]:
             summary.append(f"Incremental ROI of the change: {d_contrib / d_spend:.2f} "
-                           "(change in sales per rupee of change in spend).")
+                           f"(change in sales per {self.word} of change in spend).")
         else:
             summary.append("Total spend is unchanged, so this is a pure reallocation.")
         locator = ", ".join(f"{ch} {(m - 1) * 100:+g}%" for ch, m in parsed.items()) + f" in {market}"

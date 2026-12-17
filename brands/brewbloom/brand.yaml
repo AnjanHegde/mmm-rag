@@ -4,7 +4,10 @@
 brand: Brewbloom
 category: Instant Coffee
 country: India
-currency_unit: INR lakh
+currency_unit: INR lakh         # how every money column is expressed
+currency_symbol: "₹"            # answers write money as ₹1,234 lakh
+currency_word: rupee            # ROI 1.8 = 1.8 rupees of sales per rupee spent
+icon: "☕"                       # shown in the app
 model_version: brewbloom_v1
 seed: 42
 
@@ -55,8 +58,10 @@ channels:
   # true_roi: national ROI the generator calibrates to
   # theta: adstock decay; k_mult: half-saturation as a multiple of mean adstocked spend
   # shape: Hill shape; roi_uncertainty: lognormal sd of the simulated posterior
+  # aliases: everyday words for the channel that search adds to a query (the documents use the label)
   tv:
     label: TV
+    aliases: [television]
     pattern: flighted
     weekly_spend: 18.0
     flights_per_year: 4
@@ -77,6 +82,7 @@ channels:
     roi_uncertainty: 0.18
   meta:
     label: Meta
+    aliases: [facebook, instagram]
     pattern: always_on
     weekly_spend: 3.5
     true_roi: 2.2
@@ -86,6 +92,7 @@ channels:
     roi_uncertainty: 0.18
   search:
     label: Search
+    aliases: [google]
     pattern: always_on
     weekly_spend: 2.5
     true_roi: 3.5
@@ -95,6 +102,7 @@ channels:
     roi_uncertainty: 0.12
   print:
     label: Print
+    aliases: [newspaper, newspapers, magazine, magazines]
     pattern: sporadic
     weekly_spend: 6.0
     active_weeks_per_year: 8
@@ -105,6 +113,7 @@ channels:
     roi_uncertainty: 0.35
   ooh:
     label: OOH
+    aliases: [billboard, billboards, outdoor]
     pattern: flighted
     weekly_spend: 5.0
     flights_per_year: 2

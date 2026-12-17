@@ -8,7 +8,7 @@ import argparse
 from mmm_rag.brand import get_brand
 from mmm_rag.ingest.documents import load_chunks
 from mmm_rag.retrieval.embedders import get_embedder
-from mmm_rag.retrieval.retriever import MODES, Retriever
+from mmm_rag.retrieval.retriever import MODES, Retriever, channel_synonyms
 
 
 def main() -> None:
@@ -21,7 +21,8 @@ def main() -> None:
     parser.add_argument("--brand", help="brand folder name under brands/")
     args = parser.parse_args()
     brand = get_brand(args.brand)
-    retriever = Retriever.load(load_chunks(brand.chunks_path), get_embedder(args.embedder), brand.index_dir)
+    retriever = Retriever.load(load_chunks(brand.chunks_path), get_embedder(args.embedder), brand.index_dir,
+                               channel_synonyms(brand.config))
     filters = {"doc_type": args.doc_type} if args.doc_type else None
     for r in retriever.search(args.query, k=args.k, mode=args.mode, filters=filters):
         print(f"{r.rank}. [{r.chunk.doc_type}] {r.chunk.title}  "

@@ -24,19 +24,25 @@ TIMEOUT_SECONDS = 10
 
 SQL_GUIDANCE = """Rules for writing SQL:
 - DuckDB SQL. One SELECT (or WITH ... SELECT) statement only.
-- Money is in INR lakh. ROI and mROI are ratios (1.8 means 1.8 rupees of sales per rupee spent).
+- Money is in {unit}. ROI and mROI are ratios (1.8 means 1.8 {word}s of sales per {word} spent).
 - Shares are fractions (0.25 = 25%).
 - channel_summary has one row per period AND market: always filter both. period = 'FULL' is the whole model
   period; market = 'ALL' is all markets combined.
 - Prefer the views: v_channel_roi (headline results), v_roi_by_market, v_roi_by_year.
-- Channel codes are lower case (tv, youtube, meta, search, print, ooh); channel_label has display names."""
+- Channel codes are lower case ({codes}); channel_label has display names."""
+
+
+def sql_guidance(cfg: dict) -> str:
+    return SQL_GUIDANCE.format(unit=cfg["currency_unit"], word=cfg["currency_word"],
+                               codes=", ".join(cfg["channels"]))
 
 
 class SQLTool:
     name = "query_mmm_data"
 
-    def __init__(self, db_path: Path | None = None):
+    def __init__(self, db_path: Path | None = None, cfg: dict | None = None):
         self.db_path = db_path or get_brand().db_path
+        self.cfg = cfg or get_brand().config
         self._schema: str | None = None
 
     def _connect(self):
@@ -50,9 +56,9 @@ class SQLTool:
         return self._schema
 
     def description(self) -> str:
-        return ("Run a read-only SQL query against the Brewbloom MMM results database and get the rows back. "
-                "Use this for any number: ROI, mROI, spend, contribution, shares, fit, budget scenarios.\n\n"
-                f"{SQL_GUIDANCE}\n\nSchema:\n{self.schema}")
+        return (f"Run a read-only SQL query against the {self.cfg['brand']} MMM results database and get the "
+                "rows back. Use this for any number: ROI, mROI, spend, contribution, shares, fit, budget "
+                f"scenarios.\n\n{sql_guidance(self.cfg)}\n\nSchema:\n{self.schema}")
 
     def spec(self) -> dict:
         return {
