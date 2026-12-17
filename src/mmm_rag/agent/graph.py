@@ -17,13 +17,15 @@ from langgraph.graph import END, StateGraph
 
 from mmm_rag.agent.grounding import unsupported_numbers
 from mmm_rag.agent.llm import LLM, LLMTurn
-from mmm_rag.agent.prompts import GROUNDING_RETRY, SYSTEM_PROMPT, TOOL_LIMIT_NOTE, UNVERIFIED_WARNING
+from mmm_rag.agent.prompts import (EMPTY_REPLY_RETRY, GROUNDING_RETRY, SYSTEM_PROMPT, TOOL_LIMIT_NOTE,
+                                   UNVERIFIED_WARNING)
 from mmm_rag.data.generate import load_config
 from mmm_rag.tools.base import Citation
 from mmm_rag.tools.registry import ToolRegistry
 
 MAX_TOOL_CALLS = 6
 MAX_GROUNDING_RETRIES = 1
+MAX_EMPTY_RETRIES = 1
 MAX_HISTORY_TURNS = 3
 CITE = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 
@@ -54,6 +56,7 @@ class AgentAnswer:
     tool_calls: list[dict] = field(default_factory=list)
     verified: bool = True
     unsupported: list[str] = field(default_factory=list)
+    empty_replies: list[str] = field(default_factory=list)   # stop reason of each empty model reply
 
     def shown_sources(self) -> list[Source]:
         """Sources cited in the text; if none are cited, every successful source."""
@@ -76,6 +79,7 @@ class AgentState(TypedDict):
     tool_log: list[dict]
     tool_calls_made: int
     grounding_retries: int
+    empty_replies: list[str]
     draft: str
     unsupported: list[str]
 
@@ -96,14 +100,27 @@ def build_graph(llm: LLM, registry: ToolRegistry, cfg: dict | None = None):
         messages = list(state["messages"])
         if not budget_left and messages[-1]["role"] == "tool":
             messages.append({"role": "user", "text": TOOL_LIMIT_NOTE})
-        turn = llm.generate(system, messages, specs, allow_tools=budget_left)
-        if not budget_left:
-            turn = LLMTurn(text=turn.text, tool_calls=[], raw=turn.raw if not turn.tool_calls else None)
+        answer_now = messages[-1]["role"] == "user" and messages[-1]["text"] == EMPTY_REPLY_RETRY
+        allow_tools = budget_left and not answer_now
+        turn = llm.generate(system, messages, specs, allow_tools=allow_tools)
+        if not allow_tools:
+            turn = LLMTurn(text=turn.text, tool_calls=[], raw=turn.raw if not turn.tool_calls else None,
+                           stop_reason=turn.stop_reason)
+        if not turn.text and not turn.tool_calls:
+            # An empty reply is not added to the history; the model is asked once more to answer, with tools off
+            empty = state["empty_replies"] + [turn.stop_reason or "unknown"]
+            if len(empty) <= MAX_EMPTY_RETRIES:
+                messages.append({"role": "user", "text": EMPTY_REPLY_RETRY})
+            return {"messages": messages, "draft": "", "empty_replies": empty}
         messages.append({"role": "assistant", "turn": turn})
         return {"messages": messages, "draft": turn.text}
 
     def route_agent(state: AgentState) -> str:
-        return "tools" if state["messages"][-1]["turn"].tool_calls else "verify"
+        last = state["messages"][-1]
+        if last["role"] == "user":   # the reply was empty and was not added
+            retry = last["text"] == EMPTY_REPLY_RETRY and len(state["empty_replies"]) <= MAX_EMPTY_RETRIES
+            return "agent" if retry else "verify"
+        return "tools" if last["turn"].tool_calls else "verify"
 
     def tools(state: AgentState) -> dict:
         messages, evidence = list(state["messages"]), list(state["evidence"])
@@ -144,7 +161,7 @@ def build_graph(llm: LLM, registry: ToolRegistry, cfg: dict | None = None):
     graph.add_node("tools", tools)
     graph.add_node("verify", verify)
     graph.set_entry_point("agent")
-    graph.add_conditional_edges("agent", route_agent, {"tools": "tools", "verify": "verify"})
+    graph.add_conditional_edges("agent", route_agent, {"agent": "agent", "tools": "tools", "verify": "verify"})
     graph.add_edge("tools", "agent")
     graph.add_conditional_edges("verify", route_verify, {"agent": "agent", END: END})
     return graph.compile()
@@ -165,13 +182,14 @@ class MMMAgent:
         messages.append({"role": "user", "text": question})
         state = self.graph.invoke({
             "question": question, "messages": messages, "evidence": [], "sources": [], "tool_log": [], "tool_calls_made": 0,
-            "grounding_retries": 0, "draft": "", "unsupported": [],
+            "grounding_retries": 0, "empty_replies": [], "draft": "", "unsupported": [],
         }, {"recursion_limit": 4 * MAX_TOOL_CALLS + 10})
         text = state["draft"] or "I could not produce an answer."
         unsupported = state["unsupported"]
         if unsupported:
             text = UNVERIFIED_WARNING.format(numbers=", ".join(unsupported)) + "\n\n" + text
-        answer = AgentAnswer(question, text, state["sources"], state["tool_log"], not unsupported, unsupported)
+        answer = AgentAnswer(question, text, state["sources"], state["tool_log"], not unsupported, unsupported,
+                             state["empty_replies"])
         self.history.append((question, state["draft"]))
         return answer
 

@@ -24,6 +24,7 @@ class LLMTurn:
     text: str = ""
     tool_calls: list[ToolCall] = field(default_factory=list)
     raw: Any = None   # provider-native message, replayed as-is to keep provider state (e.g. thought signatures)
+    stop_reason: str = ""   # why the provider stopped (e.g. STOP, MAX_TOKENS); explains empty replies
 
 
 class LLM(Protocol):

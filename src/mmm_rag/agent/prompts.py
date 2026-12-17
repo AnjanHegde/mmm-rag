@@ -26,6 +26,9 @@ Rules:
 TOOL_LIMIT_NOTE = ("The tool-call limit for this question has been reached. Answer now using only the tool results "
                    "above, and say what you could not check.")
 
+EMPTY_REPLY_RETRY = ("Your last reply was empty. Answer the question now using only the tool results above, and say "
+                     "what you could not check.")
+
 GROUNDING_RETRY = ("These numbers in your answer do not appear in any tool result: {numbers}. Rewrite the answer so "
                    "every number comes from a tool result, calling a tool if you need to. Remove any number you "
                    "cannot support.")

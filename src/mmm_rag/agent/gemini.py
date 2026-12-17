@@ -72,10 +72,21 @@ class GeminiLLM:
                     continue
                 raise
 
-        content = response.candidates[0].content if response.candidates else None
+        candidate = response.candidates[0] if response.candidates else None
+        content = candidate.content if candidate else None
         parts = content.parts if content and content.parts else []
         text = "".join(p.text for p in parts if p.text and not p.thought)
         calls = [ToolCall(id=p.function_call.id or f"call_{i}", name=p.function_call.name,
                           args=dict(p.function_call.args or {}))
                  for i, p in enumerate(parts) if p.function_call]
-        return LLMTurn(text=text.strip(), tool_calls=calls, raw=content)
+        return LLMTurn(text=text.strip(), tool_calls=calls, raw=content, stop_reason=stop_reason(response, candidate))
+
+
+def stop_reason(response, candidate) -> str:
+    """The candidate's finish reason, or the prompt block reason when there is no candidate."""
+    if candidate is None:
+        feedback = getattr(response, "prompt_feedback", None)
+        block = getattr(feedback, "block_reason", None)
+        return f"NO_CANDIDATE:{getattr(block, 'name', block)}" if block else "NO_CANDIDATE"
+    reason = getattr(candidate, "finish_reason", None)
+    return getattr(reason, "name", None) or (str(reason) if reason else "")

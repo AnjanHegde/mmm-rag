@@ -2,7 +2,7 @@ import pytest
 
 from mmm_rag.agent.graph import MAX_TOOL_CALLS, MMMAgent, build_graph
 from mmm_rag.agent.llm import LLMTurn, ScriptedLLM, ToolCall
-from mmm_rag.agent.prompts import TOOL_LIMIT_NOTE
+from mmm_rag.agent.prompts import EMPTY_REPLY_RETRY, TOOL_LIMIT_NOTE
 from mmm_rag.ingest.documents import load_chunks
 from mmm_rag.ingest.structured import build_database
 from mmm_rag.retrieval.embedders import HashingEmbedder
@@ -66,6 +66,33 @@ def test_tool_call_budget_is_enforced(registry):
     assert len(a.tool_calls) == MAX_TOOL_CALLS
     last = llm.calls[-1]
     assert last["allow_tools"] is False and last["messages"][-1]["text"] == TOOL_LIMIT_NOTE
+
+
+def test_empty_reply_at_tool_limit_gets_one_retry(registry):
+    script = [sql(i=i) for i in range(MAX_TOOL_CALLS)] + [LLMTurn(stop_reason="STOP"), text("TV ROI is 1.80 [1].")]
+    llm = ScriptedLLM(script)
+    a = MMMAgent(llm, registry).ask("What is TV's ROI?")
+    assert a.verified and a.text == "TV ROI is 1.80 [1]."
+    assert a.empty_replies == ["STOP"]
+    last = llm.calls[-1]
+    assert last["allow_tools"] is False and last["messages"][-1]["text"] == EMPTY_REPLY_RETRY
+    assert not any(m["role"] == "assistant" and not m["turn"].text and not m["turn"].tool_calls
+                   for m in last["messages"])
+
+
+def test_empty_reply_before_any_tool_gets_a_retry_without_tools(registry):
+    llm = ScriptedLLM([LLMTurn(), text("I can only help with the Brewbloom MMM.")])
+    a = MMMAgent(llm, registry).ask("hi")
+    assert a.text == "I can only help with the Brewbloom MMM." and a.empty_replies == ["unknown"]
+    assert llm.calls[1]["allow_tools"] is False
+
+
+def test_repeated_empty_reply_ends_with_fallback(registry):
+    llm = ScriptedLLM([sql(), LLMTurn(stop_reason="STOP"), LLMTurn(stop_reason="MALFORMED_FUNCTION_CALL")])
+    a = MMMAgent(llm, registry).ask("What is TV's ROI?")
+    assert a.text == "I could not produce an answer."
+    assert a.empty_replies == ["STOP", "MALFORMED_FUNCTION_CALL"]
+    assert len(llm.calls) == 3
 
 
 def test_parallel_calls_beyond_budget_are_not_run(registry):

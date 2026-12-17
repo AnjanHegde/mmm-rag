@@ -70,3 +70,18 @@ def test_empty_response_gives_empty_turn():
     llm = adapter(SimpleNamespace(candidates=[]))
     turn = llm.generate("s", [{"role": "user", "text": "q"}], [])
     assert turn.text == "" and turn.tool_calls == []
+
+
+def test_finish_reason_is_kept_as_stop_reason():
+    thought_only = types.Content(role="model", parts=[types.Part(text="thinking", thought=True)])
+    response = SimpleNamespace(candidates=[SimpleNamespace(content=thought_only,
+                                                           finish_reason=types.FinishReason.MAX_TOKENS)])
+    turn = adapter(response).generate("s", [{"role": "user", "text": "q"}], [])
+    assert turn.text == "" and turn.stop_reason == "MAX_TOKENS"
+
+
+def test_blocked_prompt_is_named_in_stop_reason():
+    response = SimpleNamespace(candidates=[],
+                               prompt_feedback=SimpleNamespace(block_reason=types.BlockedReason.SAFETY))
+    turn = adapter(response).generate("s", [{"role": "user", "text": "q"}], [])
+    assert turn.stop_reason == "NO_CANDIDATE:SAFETY"

@@ -47,10 +47,11 @@ def run_eval(items: list[GoldenItem], agent, delay: float = 0.0,
             answer = agent.ask(item.question)
             checks = score(item, answer)
             record = {"answer": answer.render(), "tool_calls": answer.tool_calls, "verified": answer.verified,
-                      "unsupported": answer.unsupported, "checks": checks, "passed": passed(checks), "error": None}
+                      "unsupported": answer.unsupported, "empty_replies": answer.empty_replies, "checks": checks,
+                      "passed": passed(checks), "error": None}
         except Exception as e:  # one failing question must not stop the run
-            record = {"answer": "", "tool_calls": [], "verified": False, "unsupported": [], "checks": {},
-                      "passed": False, "error": f"{type(e).__name__}: {e}"}
+            record = {"answer": "", "tool_calls": [], "verified": False, "unsupported": [], "empty_replies": [],
+                      "checks": {}, "passed": False, "error": f"{type(e).__name__}: {e}"}
         record.update(id=item.id, category=item.category, question=item.question,
                       latency_s=round(time.perf_counter() - start, 2),
                       expected=[{"label": e.label, "value": round(e.value, 4)} for e in item.expected_numbers])
@@ -70,7 +71,8 @@ def db_integrity(db_path: Path = DB_PATH, csv_dir: Path = DEFAULT_OUTPUT) -> boo
             if con.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != len(pd.read_csv(csv_dir / f"{table}.csv")):
                 return False
         roi_sum = con.execute("SELECT round(sum(roi), 4) FROM channel_summary").fetchone()[0]
-        return abs(roi_sum - round(pd.read_csv(csv_dir / "channel_summary.csv").roi.sum(), 4)) < 1e-3
+        # bool(): the pandas sum is a NumPy float, so the comparison is a NumPy bool that JSON cannot save
+        return bool(abs(roi_sum - round(pd.read_csv(csv_dir / "channel_summary.csv").roi.sum(), 4)) < 1e-3)
     finally:
         con.close()
 
@@ -90,6 +92,7 @@ def summarize(results: list[dict]) -> dict:
     return {
         "n": len(results), "pass_rate": rate(results), "by_category": by_category, "by_check": by_check,
         "errors": sum(r["error"] is not None for r in results),
+        "empty_replies": sum(bool(r.get("empty_replies")) for r in results),
         "median_latency_s": float(pd.Series(latencies).median()) if latencies else None,
         "avg_tool_calls": round(sum(len(r["tool_calls"]) for r in results) / len(results), 2) if results else None,
     }
@@ -106,6 +109,7 @@ def scorecard(run: dict, previous: dict | None = None) -> str:
              f"Run {run['timestamp']} · model `{run['model']}` · {s['n']} questions · "
              f"database intact after run: **{'yes' if run['db_intact'] else 'NO'}**", "",
              f"**Overall pass rate: {s['pass_rate']:.0%}**  ·  errors: {s['errors']}  ·  "
+             f"questions with an empty model reply: {s.get('empty_replies', 0)}  ·  "
              f"median latency {s['median_latency_s']}s  ·  avg tool calls {s['avg_tool_calls']}", ""]
     prev_cat = (previous or {}).get("summary", {}).get("by_category", {})
     lines += ["## By category", "", "| Category | Questions | Pass rate | Previous |", "|---|---|---|---|"]
@@ -134,6 +138,8 @@ def scorecard(run: dict, previous: dict | None = None) -> str:
             lines.append("Expected: " + "; ".join(f"{e['value']:g} from {e['label']}" for e in r["expected"]))
         if r["tool_calls"]:
             lines.append("Tools: " + ", ".join(t["tool"] + ("" if t["ok"] else " (error)") for t in r["tool_calls"]))
+        if r.get("empty_replies"):
+            lines.append("Empty model replies (stop reason): " + ", ".join(r["empty_replies"]))
         snippet = r["answer"].split("\n\nSources:")[0].replace("\n", " ")
         lines += [f"> {snippet[:400]}{'…' if len(snippet) > 400 else ''}", ""]
     return "\n".join(lines) + "\n"

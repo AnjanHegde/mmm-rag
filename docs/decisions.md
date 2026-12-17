@@ -236,6 +236,33 @@ started or stopped passing since the last run, so prompt changes are measured ra
 
 **Errors do not stop a run.** A rate-limit or API error marks that question failed and the run continues.
 
+**Bug found by the first live run.** All 39 questions finished, then saving crashed: the integrity check
+compared a DuckDB value with a pandas sum, which returned a NumPy bool, and `json.dumps` cannot write one.
+The test passed a literal `True` to `save_run`, so the real value never reached the JSON writer. The check now
+returns a Python bool, and a test saves the real result. Lesson: test the hand-off between components with
+real values, not stand-ins; this one cost a full paid run.
+
+**First scorecard: 38/39 (97%).** The one failure, R02 ("Should we put a lot more money into Search?"), ended
+with "I could not produce an answer." after six tool calls. Asked four more times, R02 answered well every time,
+but hit the six-call limit in three of the four runs, so it keeps reaching the path where the model must answer
+with tools switched off. There, Gemini occasionally returns no text and no tool call, and the agent had no
+second attempt. Two changes in code, not in the prompt:
+
+- **One retry on an empty reply.** The empty reply is left out of the history, the model is told its reply was
+  empty and asked to answer from the tool results above, with tools off. A second empty reply ends with the
+  fallback message. Rejected: raising the tool limit to eight, which hides the problem and adds cost and latency
+  without handling the empty reply.
+- **Stop reasons are recorded.** Each model turn carries the provider's finish reason; empty replies and their
+  reasons are saved in the run file and shown on the scorecard. The first failure could not be diagnosed because
+  this was missing.
+
+Second run: 39/39 (100%), R02 newly passing, nothing newly failing. R02 asked five more times answered every
+time; no empty reply occurred in any of these runs, so the retry itself is proven by the unit tests, not by
+the live runs. Both runs are kept in `evaluation/runs/`.
+
+Not changed: the prompt line that would discourage repeated document searches. It would reduce pressure on the
+tool limit, but a prompt change affects every question; it stays an option if the limit keeps being hit.
+
 ## Step 8 — UI, README and CI
 
 **Streamlit for the UI.** A chat app in one Python file, with no front-end build. The app shows what makes the

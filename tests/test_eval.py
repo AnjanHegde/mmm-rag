@@ -167,6 +167,17 @@ def test_run_summary_and_scorecard(golden, tmp_path):
     assert "### F02" in card and "rate limited" in card
 
 
+def test_scorecard_shows_empty_reply_stop_reasons(golden):
+    item = golden["R02"]
+    empty = AgentAnswer(item.question, "I could not produce an answer.", [], empty_replies=["STOP", "STOP"])
+    results = run_eval([item], FakeAgent({item.question: empty}))
+    assert results[0]["empty_replies"] == ["STOP", "STOP"]
+    run = {"timestamp": "now", "model": "fake", "db_intact": True, "summary": summarize(results), "results": results}
+    card = scorecard(run)
+    assert "questions with an empty model reply: 1" in card
+    assert "Empty model replies (stop reason): STOP, STOP" in card
+
+
 def test_previous_run_picks_latest(tmp_path, monkeypatch):
     import mmm_rag.eval.run as run_module
     monkeypatch.setattr(run_module, "RUNS_DIR", tmp_path)
@@ -178,6 +189,13 @@ def test_previous_run_picks_latest(tmp_path, monkeypatch):
 
 def test_db_integrity(db):
     assert db_integrity(db)
+
+
+def test_db_integrity_result_can_be_saved(db, tmp_path):
+    intact = db_integrity(db)
+    assert type(intact) is bool
+    run, path = save_run([], "fake", intact, runs_dir=tmp_path)
+    assert json.loads(path.read_text())["db_intact"] is True
 
 
 def test_real_agent_with_scripted_llm_passes_a_golden_item(golden, db):

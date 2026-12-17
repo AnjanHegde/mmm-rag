@@ -63,7 +63,30 @@ flowchart LR
 
 ### Agent (end to end)
 
-_Not run yet: `python -m mmm_rag.eval.run`._
+Run 20261217-170845 · `gemini-3.8-flash` · 39 questions · **100% passed** · database intact: yes
+
+| Category | Questions | Pass rate |
+|---|---|---|
+| lookup | 7 | 100% |
+| comparison | 6 | 100% |
+| what_if | 5 | 100% |
+| explanation | 6 | 100% |
+| recommendation | 4 | 100% |
+| refusal | 4 | 100% |
+| adversarial | 3 | 100% |
+| follow_up | 4 | 100% |
+
+| Check | Pass rate |
+|---|---|
+| numbers | 100% |
+| tools | 100% |
+| mentions | 100% |
+| citations | 100% |
+| grounded | 100% |
+| refusal | 100% |
+| no_tools | 100% |
+
+Every failure, with its expected value and the agent's answer: [`evaluation/scorecard.md`](evaluation/scorecard.md).
 
 <!-- RESULTS:END -->
 
