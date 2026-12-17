@@ -8,3 +8,7 @@ brands/*/build/mmm.duckdb.wal
 brands/*/build/index/
 requirements-ci.txt
 *.egg-info/
+
+# Local notes for the coding assistant; never part of the project
+CLAUDE.md
+.claude/
