@@ -32,16 +32,16 @@ seasonality:
   peak_season: winter           # the documents explain the cycle in these words
   reason: winter demand for hot beverages
 
-examples:                       # sidebar buttons in the app
-  - {label: Lookup, question: "What is TV's ROI and how does it compare with Search?"}
-  - {label: What-if, question: "What happens if we move 10% of TV spend into YouTube?"}
-  - {label: Recommendation, question: "Should we cut Print?"}
-  - {label: Explanation, question: "Why is marginal ROI lower than average ROI?"}
-  - {label: Markets, question: "Which market responds best to media?"}
-  - {label: Limits, question: "What if we triple TV spend?"}
-  - {label: Chart, question: "Plot ROI by channel"}
-  - {label: Chart by market, question: "Show a chart of TV's ROI in each market"}
-  - {label: Response curve, question: "Graph Search's response curve"}
+examples:                       # example buttons in the app; group: Ask, Plan or Charts
+  - {label: Lookup, question: "What is TV's ROI and how does it compare with Search?", group: Ask}
+  - {label: What-if, question: "What happens if we move 10% of TV spend into YouTube?", group: Plan}
+  - {label: Recommendation, question: "Should we cut Print?", group: Plan}
+  - {label: Explanation, question: "Why is marginal ROI lower than average ROI?", group: Ask}
+  - {label: Markets, question: "Which market responds best to media?", group: Ask}
+  - {label: Limits, question: "What if we triple TV spend?", group: Plan}
+  - {label: Chart, question: "Plot ROI by channel", group: Charts}
+  - {label: Chart by market, question: "Show a chart of TV's ROI in each market", group: Charts}
+  - {label: Response curve, question: "Graph Search's response curve", group: Charts}
 
 deck_colors:                    # hex RGB for the readout deck
   dark: 3B2A20                  # title slides, headings, table headers

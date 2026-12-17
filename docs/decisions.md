@@ -394,3 +394,27 @@ is unaffected.
 the words about it; each chart now appears in its answer, above the sources, and stays there as the
 conversation grows. The page is back to Streamlit's centred layout. "New conversation" moved to the top of the
 sidebar, where it stays visible without scrolling, and each brand's Try list includes three chart questions.
+
+## Interface redesign
+
+**A quieter, brand-tinted interface.** The app looked like stock Streamlit: default colours, a red "New
+conversation" button that read as a warning, a blank first screen and a sidebar of nine identical buttons.
+Changes:
+
+- Neutral light and dark themes in `.streamlit/config.toml`; the brand's accent colour (a strip along the top,
+  focus rings, hover states, the first chart series) comes from `page_css(cfg)`, so switching brand recolours
+  the page. Defining both themes, rather than one base theme, keeps the menu's Light/Dark switch.
+- Streamlit cannot add items to its ⋮ menu, so the Deploy button is hidden rather than moved; it only ever
+  appears on a local run.
+- An empty chat shows six suggestion cards (two per group) instead of a blank page. The welcome block is one
+  container and is skipped as soon as there is a question, so it never lingers while the agent thinks.
+- The sidebar holds New conversation, the brand picker and the examples in groups (Ask, Plan, Charts, from a
+  `group` field in brand.yaml); model and pass rate moved into "About this assistant".
+- Answers open with a green "Verified" or amber "Check numbers" badge, and headings inside an answer are
+  shown at body size so a reply does not read as a document.
+- Charts: axis titles in words ("Channel", "Spend (INR lakh)"), values on the bars when there are 12 or fewer,
+  faint gridlines, toolbar on hover. Chart series no longer use the brand's dark colour, which vanished on the
+  dark theme.
+
+A test caught a bug while building this: the welcome loop reused the name `question`, overwriting the user's
+question with the last card's text, so every typed question was replaced.

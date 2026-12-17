@@ -5,8 +5,8 @@ from streamlit.testing.v1 import AppTest
 from mmm_rag.agent.graph import AgentAnswer, Source
 from mmm_rag.tools.base import Citation
 from mmm_rag.brand import get_brand, list_brands
-from mmm_rag.ui import DEFAULT_EXAMPLES, body_text, chart_colors, chart_figure, escape_markdown, examples, \
-    latest_run_summary, source_lines, trace_rows
+from mmm_rag.ui import DEFAULT_EXAMPLES, axis_title, body_text, chart_colors, chart_figure, escape_markdown, \
+    example_groups, examples, latest_run_summary, page_css, source_lines, trace_rows, welcome_examples
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
@@ -54,7 +54,7 @@ def test_app_answers_a_typed_question():
     at.chat_input[0].set_value("What is TV's ROI?").run()
     assert agent.asked == ["What is TV's ROI?"]
     assert any("TV ROI is 1.80" in m.value for m in at.markdown)
-    assert any("checked against the data" in c.value for c in at.caption)
+    assert any("green-badge" in m.value and "Verified" in m.value for m in at.chat_message[1].markdown)
     assert not at.exception
 
 
@@ -65,10 +65,12 @@ def test_example_button_asks_its_question():
     assert agent.asked == [EXAMPLES[2][1]]
 
 
-def test_unverified_answer_shows_warning():
+def test_unverified_answer_is_flagged():
     at = run_app(FakeAgent(verified=False))
     at.chat_input[0].set_value("q").run()
-    assert at.warning and "9.99" in at.warning[0].value
+    answer = at.chat_message[1]
+    assert any("orange-badge" in m.value and "Check numbers" in m.value for m in answer.markdown)
+    assert any("9.99" in c.value for c in answer.caption)
 
 
 def test_new_conversation_clears_history():
@@ -103,10 +105,10 @@ def test_latest_run_summary(tmp_path):
 def test_switching_brand_starts_a_new_conversation_with_that_brands_agent():
     brew, frost = FakeAgent(), FakeAgent()
     at = run_app(brew, frostleaf=frost)
-    assert at.title[0].value == "Brewbloom MMM assistant"
+    assert at.title[0].value == "☕ Brewbloom MMM assistant"
     at.chat_input[0].set_value("q1").run()
     at.selectbox(key="brand").set_value("frostleaf").run()
-    assert at.title[0].value == "Frostleaf MMM assistant"
+    assert at.title[0].value.endswith("Frostleaf MMM assistant")
     assert at.session_state["history"] == [] and brew.resets == 1
     at.chat_input[0].set_value("q2").run()
     assert brew.asked == ["q1"] and frost.asked == ["q2"]
@@ -124,7 +126,6 @@ def test_chart_is_drawn_inside_the_answer_and_stays_there():
     at.chat_input[0].set_value("Plot ROI by channel").run()
     assert not at.exception
     assert len(at.chat_message[1].get("plotly_chart")) == 1
-    assert any("Chart from source [1]" in c.value for c in at.chat_message[1].caption)
     at.chat_input[0].set_value("Plot it again").run()
     assert not at.exception and len(at.get("plotly_chart")) == 2
     assert len(at.chat_message[1].get("plotly_chart")) == 1 and len(at.chat_message[3].get("plotly_chart")) == 1
@@ -133,6 +134,34 @@ def test_chart_is_drawn_inside_the_answer_and_stays_there():
 def test_every_brand_offers_chart_examples():
     for slug in list_brands():
         assert any(label.startswith("Chart") for label, _ in examples(get_brand(slug).config))
+        assert set(example_groups(get_brand(slug).config)) == {"Ask", "Plan", "Charts"}
+
+
+def test_examples_are_grouped_in_order():
+    groups = example_groups({"examples": [{"label": "C", "question": "Plot?", "group": "Charts"},
+                                          {"label": "A", "question": "Why?"}]})
+    assert list(groups) == ["Ask", "Charts"] and groups["Ask"] == [("A", "Why?")]
+    assert list(example_groups({})) == ["Ask", "Plan", "Charts"]
+    assert [label for label, _, _ in welcome_examples({})] == ["Lookup", "Explanation", "Budget", "Chart"]
+
+
+def test_welcome_cards_show_until_the_first_question():
+    agent = FakeAgent()
+    at = run_app(agent)
+    cards = [b for b in at.button if (b.key or "").startswith("welcome-")]
+    assert len(cards) == 6
+    cards[0].click().run()
+    assert agent.asked == [cards[0].label] and not any((b.key or "").startswith("welcome-") for b in at.button)
+
+
+def test_axis_titles_are_plain_words():
+    assert axis_title("channel_label") == "Channel" and axis_title("roi") == "ROI"
+    assert axis_title("spend (INR lakh)") == "Spend (INR lakh)" and axis_title("spend_multiplier") == "Spend multiplier"
+
+
+def test_page_css_uses_brand_accent_and_hides_deploy():
+    css = page_css(get_brand("frostleaf").config)
+    assert "#3FA7A0" in css and "stAppDeployButton" in css
 
 
 def test_chart_figure_uses_brand_colours_and_row_order():
@@ -146,3 +175,5 @@ def test_chart_figure_uses_brand_colours_and_row_order():
     assert chart_figure({**CHART, "type": "stacked_bar", "series": "market", **{k: grouped[k] for k in ("columns", "rows")}},
                         cfg).layout.barmode == "relative"
     assert chart_figure({**CHART, "type": "line"}, cfg).data[0].mode == "lines+markers"
+    assert chart_figure(CHART, cfg).data[0].texttemplate == "%{y:.2f}"
+    assert chart_figure(CHART, cfg).layout.yaxis.title.text == "ROI"

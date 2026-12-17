@@ -11,8 +11,11 @@ import os
 import streamlit as st
 
 from mmm_rag.brand import BRAND_ENV, get_brand, list_brands
-from mmm_rag.ui import body_text, chart_figure, escape_markdown, examples, latest_run_summary, source_lines, \
-    trace_rows
+from mmm_rag.ui import body_text, chart_figure, escape_markdown, example_groups, latest_run_summary, \
+    page_css, source_lines, trace_rows, welcome_examples
+
+# Plotly's toolbar only while the pointer is over a chart
+CHART_CONFIG = {"displayModeBar": "hover", "displaylogo": False}
 
 BRANDS = list_brands()
 if "brand" not in st.session_state:
@@ -39,13 +42,14 @@ def create_agent(brand):
 
 def show_answer(answer, turn: int) -> None:
     if answer.verified:
-        st.caption("✓ Every number checked against the data")
+        st.badge("Verified", icon=":material/check:", color="green", help="Every number checked against the data")
     else:
-        st.warning(f"Some numbers could not be matched to the data: {', '.join(answer.unsupported)}")
+        st.badge("Check numbers", icon=":material/warning:", color="orange")
+        st.caption(f"Could not be matched to the data: {', '.join(answer.unsupported)}")
     st.markdown(escape_markdown(body_text(answer)))
     for i, chart in enumerate(answer.charts):
-        st.plotly_chart(chart_figure(chart, cfg), use_container_width=True, key=f"chart-{turn}-{i}")
-        st.caption(f"📊 Chart from source [{chart['source']}]")
+        st.plotly_chart(chart_figure(chart, cfg), width="stretch", key=f"chart-{turn}-{i}",
+                        config=CHART_CONFIG)
     sources = source_lines(answer)
     if sources:
         with st.expander(f"Sources ({len(sources)})"):
@@ -54,7 +58,7 @@ def show_answer(answer, turn: int) -> None:
     rows = trace_rows(answer)
     if rows:
         with st.expander(f"Tool trace ({len(rows)} calls)"):
-            st.dataframe(rows, hide_index=True, use_container_width=True)
+            st.dataframe(rows, hide_index=True, width="stretch")
 
 
 def start_new_conversation() -> None:
@@ -73,32 +77,53 @@ if brand.slug not in st.session_state.agents:
     st.session_state.agents[brand.slug] = create_agent(brand)
 agent = st.session_state.agents[brand.slug]
 
+st.html(page_css(cfg))
+
 with st.sidebar:
-    if st.button("New conversation", type="primary", use_container_width=True):
-        start_new_conversation()
+    st.button("New conversation", icon=":material/add:", width="stretch", on_click=start_new_conversation)
     if len(BRANDS) > 1:
         st.selectbox("Brand", BRANDS, key="brand", on_change=start_new_conversation,
                      format_func=lambda s: f"{get_brand(s).config.get('icon', '📊')} {get_brand(s).config['brand']}")
-    st.header(f"{icon} {cfg['brand']} MMM")
-    st.caption(f"{cfg['category']}, {cfg['country']}. Ask about ROI, contributions, budget what-ifs, methodology "
-               "and caveats. All data is synthetic.")
-    if agent is not None:
-        st.caption(f"Model: `{agent.model_name}`")
-    summary = latest_run_summary(brand.runs_dir)
-    if summary:
-        st.metric("Evaluation pass rate", f"{summary['pass_rate']:.0%}",
-                  help=f"{summary['n']} golden questions, run {summary['timestamp']} with {summary['model']}")
-    st.subheader("Try")
-    for label, question in examples(cfg):
-        if st.button(question, key=f"ex-{label}", use_container_width=True):
-            st.session_state.pending = question
+    with st.container(key="try"):
+        for group, items in example_groups(cfg).items():
+            st.markdown(f"#### {group}")
+            for label, suggestion in items:
+                if st.button(suggestion, key=f"ex-{label}", type="tertiary", width="stretch", wrap=True):
+                    st.session_state.pending = suggestion
+    st.divider()
+    with st.expander("About this assistant", icon=":material/info:"):
+        st.caption(f"{cfg['category']}, {cfg['country']}. Answers come from the brand's MMM results and "
+                   "documents; every number is checked against the data. All data is synthetic.")
+        if agent is not None:
+            st.caption(f"Model: `{agent.model_name}`")
+        summary = latest_run_summary(brand.runs_dir)
+        if summary:
+            st.metric("Evaluation pass rate", f"{summary['pass_rate']:.0%}",
+                      help=f"{summary['n']} golden questions, run {summary['timestamp']} with {summary['model']}")
 
-st.title(f"{cfg['brand']} MMM assistant")
+st.title(f"{icon} {cfg['brand']} MMM assistant")
+st.caption(f"{cfg['category']} · {cfg['country']} · synthetic data")
 
 if agent is None:
     st.error("No Gemini API key found. Copy `.env.example` to `.env`, add your key from "
              "https://aistudio.google.com, then restart the app.")
     st.stop()
+
+question = st.chat_input("Ask a question, e.g. Which channel has the best ROI?") or st.session_state.pop("pending", None)
+
+if not st.session_state.history and not question:
+    # One container, so the first question replaces the whole welcome block at once
+    with st.container(key="welcome"):
+        st.markdown("#### What would you like to know?")
+        st.markdown("Ask about ROI, budget what-ifs, the methodology, or ask for a chart. "
+                    "Every number in an answer is checked against the model's data.")
+        cards = welcome_examples(cfg)
+        cols = st.columns(2)
+        for i, (label, suggestion, card_icon) in enumerate(cards):
+            if cols[i % 2].button(suggestion, key=f"welcome-{label}", icon=card_icon, width="stretch",
+                                 wrap=True):
+                st.session_state.pending = suggestion
+                st.rerun()
 
 for n, turn in enumerate(st.session_state.history):
     with st.chat_message("user"):
@@ -106,7 +131,6 @@ for n, turn in enumerate(st.session_state.history):
     with st.chat_message("assistant"):
         show_answer(turn["answer"], n)
 
-question = st.chat_input(f"Ask about the {cfg['brand']} MMM") or st.session_state.pop("pending", None)
 if question:
     with st.chat_message("user"):
         st.markdown(escape_markdown(question))

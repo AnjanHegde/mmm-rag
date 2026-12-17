@@ -1,0 +1,26 @@
+# App look in light and dark; the menu's theme switch picks one (System follows the computer).
+# Brand accents are added by the app itself (mmm_rag.ui.page_css).
+
+[theme]
+baseRadius = "0.6rem"
+showSidebarBorder = true
+
+[theme.light]
+primaryColor = "#2F3E4C"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F5F7"
+textColor = "#1F2933"
+borderColor = "#E3E6EA"
+
+[theme.light.sidebar]
+backgroundColor = "#F8F9FA"
+
+[theme.dark]
+primaryColor = "#C9D4DE"
+backgroundColor = "#14171A"
+secondaryBackgroundColor = "#1F2327"
+textColor = "#E6E9EC"
+borderColor = "#2E3338"
+
+[theme.dark.sidebar]
+backgroundColor = "#181B1F"
