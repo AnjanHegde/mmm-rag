@@ -39,6 +39,9 @@ examples:                       # sidebar buttons in the app
   - {label: Explanation, question: "Why is marginal ROI lower than average ROI?"}
   - {label: Markets, question: "Which market responds best to media?"}
   - {label: Limits, question: "What if we triple TV spend?"}
+  - {label: Chart, question: "Plot ROI by channel"}
+  - {label: Chart by market, question: "Show a chart of TV's ROI in each market"}
+  - {label: Response curve, question: "Graph Search's response curve"}
 
 deck_colors:                    # hex RGB for the readout deck
   dark: 3B2A20                  # title slides, headings, table headers

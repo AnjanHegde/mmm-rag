@@ -21,7 +21,7 @@ brand = get_brand(st.session_state.brand)
 cfg = brand.config
 icon = cfg.get("icon", "📊")
 
-st.set_page_config(page_title=f"{cfg['brand']} MMM assistant", page_icon=icon, layout="wide")
+st.set_page_config(page_title=f"{cfg['brand']} MMM assistant", page_icon=icon, layout="centered")
 
 
 def create_agent(brand):
@@ -37,14 +37,15 @@ def create_agent(brand):
     return MMMAgent(GeminiLLM(), default_registry(brand), brand.config)
 
 
-def show_answer(answer) -> None:
+def show_answer(answer, turn: int) -> None:
     if answer.verified:
         st.caption("✓ Every number checked against the data")
     else:
         st.warning(f"Some numbers could not be matched to the data: {', '.join(answer.unsupported)}")
     st.markdown(escape_markdown(body_text(answer)))
-    for chart in answer.charts:
-        st.caption(f"📊 {chart['title']}: shown in the chart panel")
+    for i, chart in enumerate(answer.charts):
+        st.plotly_chart(chart_figure(chart, cfg), use_container_width=True, key=f"chart-{turn}-{i}")
+        st.caption(f"📊 Chart from source [{chart['source']}]")
     sources = source_lines(answer)
     if sources:
         with st.expander(f"Sources ({len(sources)})"):
@@ -73,6 +74,8 @@ if brand.slug not in st.session_state.agents:
 agent = st.session_state.agents[brand.slug]
 
 with st.sidebar:
+    if st.button("New conversation", type="primary", use_container_width=True):
+        start_new_conversation()
     if len(BRANDS) > 1:
         st.selectbox("Brand", BRANDS, key="brand", on_change=start_new_conversation,
                      format_func=lambda s: f"{get_brand(s).config.get('icon', '📊')} {get_brand(s).config['brand']}")
@@ -89,8 +92,6 @@ with st.sidebar:
     for label, question in examples(cfg):
         if st.button(question, key=f"ex-{label}", use_container_width=True):
             st.session_state.pending = question
-    if st.button("New conversation", type="primary", use_container_width=True):
-        start_new_conversation()
 
 st.title(f"{cfg['brand']} MMM assistant")
 
@@ -99,35 +100,23 @@ if agent is None:
              "https://aistudio.google.com, then restart the app.")
     st.stop()
 
-chat, panel = st.columns([3, 2], gap="large")
+for n, turn in enumerate(st.session_state.history):
+    with st.chat_message("user"):
+        st.markdown(escape_markdown(turn["question"]))
+    with st.chat_message("assistant"):
+        show_answer(turn["answer"], n)
+
 question = st.chat_input(f"Ask about the {cfg['brand']} MMM") or st.session_state.pop("pending", None)
+if question:
+    with st.chat_message("user"):
+        st.markdown(escape_markdown(question))
+    with st.chat_message("assistant"):
+        try:
+            with st.spinner("Checking the data…"):
+                answer = agent.ask(question)
+        except Exception as e:
+            st.error(f"Something went wrong: {type(e).__name__}: {e}")
+        else:
+            show_answer(answer, len(st.session_state.history))
+            st.session_state.history.append({"question": question, "answer": answer})
 
-with chat:
-    for turn in st.session_state.history:
-        with st.chat_message("user"):
-            st.markdown(escape_markdown(turn["question"]))
-        with st.chat_message("assistant"):
-            show_answer(turn["answer"])
-    if question:
-        with st.chat_message("user"):
-            st.markdown(escape_markdown(question))
-        with st.chat_message("assistant"):
-            try:
-                with st.spinner("Checking the data…"):
-                    answer = agent.ask(question)
-            except Exception as e:
-                st.error(f"Something went wrong: {type(e).__name__}: {e}")
-            else:
-                show_answer(answer)
-                st.session_state.history.append({"question": question, "answer": answer})
-
-# Charts from this conversation, newest first
-with panel:
-    st.subheader("Charts")
-    drawn = [(turn["question"], chart) for turn in st.session_state.history for chart in turn["answer"].charts]
-    if not drawn:
-        st.caption("Ask for a chart and it appears here, e.g. “Plot ROI by channel” or "
-                   "“Show TV's response curve”.")
-    for i, (asked, chart) in enumerate(reversed(drawn)):
-        st.plotly_chart(chart_figure(chart, cfg), use_container_width=True, key=f"chart-{len(drawn) - i}")
-        st.caption(f"Source [{chart['source']}] · for “{asked}”")

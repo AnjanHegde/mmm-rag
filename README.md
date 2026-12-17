@@ -10,7 +10,7 @@ MMM results are mostly numbers, and plain RAG handles numbers badly: an LLM read
 can pick the wrong period, market or channel and still sound confident. This project splits the problem:
 **numbers come from tools** (SQL and a response-curve simulator), **explanations come from retrieval** over the
 readout deck and documents, and **a grounding check rejects any number no tool produced**. Ask for a chart
-and it is drawn from the same guarded SQL, in a panel beside the answer.
+and it is drawn from the same guarded SQL, inside the answer.
 
 It serves any number of brands. Each brand is a folder under `brands/` with its model outputs, documents and
 evaluation sets; the app has a brand dropdown, and a new folder is picked up with no code change.
@@ -175,7 +175,7 @@ src/mmm_rag/retrieval/        embedders, BM25 and vector stores, hybrid retrieve
 src/mmm_rag/tools/            SQL, simulator and document-search tools with JSON-schema specs
 src/mmm_rag/agent/            LLM interface, Gemini adapter, LangGraph agent, grounding check
 src/mmm_rag/eval/             golden-set loader, deterministic scoring, runner and scorecard
-app.py                        Streamlit chat UI with a chart panel
+app.py                        Streamlit chat UI with charts in the answers
 docs/decisions.md             every design decision and the alternative it beat
 ```
 

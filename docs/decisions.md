@@ -389,3 +389,8 @@ trailing zeros, and the answer copied that despite the prompt's "write ROI as 1.
 "3.00", 3.5 as "3.50"), so the model copies ratios in the form the prompt asks for. Fixes the Frostleaf G01
 failure above; the rerun wrote "ROI of 3.00" and passed. The grounding check compares values, not text, so it
 is unaffected.
+
+**Charts sit inside the answer, not in a side panel.** The panel split the page and pulled the chart away from
+the words about it; each chart now appears in its answer, above the sources, and stays there as the
+conversation grows. The page is back to Streamlit's centred layout. "New conversation" moved to the top of the
+sidebar, where it stays visible without scrolling, and each brand's Try list includes three chart questions.

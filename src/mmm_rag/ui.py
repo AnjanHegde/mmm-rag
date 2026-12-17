@@ -17,6 +17,7 @@ DEFAULT_EXAMPLES = [
     ("Explanation", "Why is marginal ROI lower than average ROI?"),
     ("Markets", "Which market responds best to media?"),
     ("Budget", "How much more could we get from the same budget?"),
+    ("Chart", "Plot ROI by channel"),
 ]
 
 

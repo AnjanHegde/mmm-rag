@@ -4,7 +4,7 @@ from streamlit.testing.v1 import AppTest
 
 from mmm_rag.agent.graph import AgentAnswer, Source
 from mmm_rag.tools.base import Citation
-from mmm_rag.brand import get_brand
+from mmm_rag.brand import get_brand, list_brands
 from mmm_rag.ui import DEFAULT_EXAMPLES, body_text, chart_colors, chart_figure, escape_markdown, examples, \
     latest_run_summary, source_lines, trace_rows
 
@@ -75,7 +75,8 @@ def test_new_conversation_clears_history():
     agent = FakeAgent()
     at = run_app(agent)
     at.chat_input[0].set_value("q").run()
-    at.button[-1].click().run()
+    assert at.sidebar.button[0].label == "New conversation"
+    at.sidebar.button[0].click().run()
     assert at.session_state["history"] == [] and agent.resets == 1
 
 
@@ -117,18 +118,21 @@ def test_examples_come_from_the_brand():
     assert examples({}) == DEFAULT_EXAMPLES
 
 
-def test_chart_appears_in_the_panel():
+def test_chart_is_drawn_inside_the_answer_and_stays_there():
     at = run_app(FakeAgent(charts=[CHART]))
     assert not at.get("plotly_chart")
     at.chat_input[0].set_value("Plot ROI by channel").run()
-    assert len(at.get("plotly_chart")) == 1 and not at.exception
-    assert any("ROI by channel: shown in the chart panel" in c.value for c in at.caption)
-    assert any("Source [1]" in c.value and "Plot ROI by channel" in c.value for c in at.caption)
+    assert not at.exception
+    assert len(at.chat_message[1].get("plotly_chart")) == 1
+    assert any("Chart from source [1]" in c.value for c in at.chat_message[1].caption)
+    at.chat_input[0].set_value("Plot it again").run()
+    assert not at.exception and len(at.get("plotly_chart")) == 2
+    assert len(at.chat_message[1].get("plotly_chart")) == 1 and len(at.chat_message[3].get("plotly_chart")) == 1
 
 
-def test_empty_panel_suggests_asking_for_a_chart():
-    at = run_app(FakeAgent())
-    assert any("Ask for a chart" in c.value for c in at.caption)
+def test_every_brand_offers_chart_examples():
+    for slug in list_brands():
+        assert any(label.startswith("Chart") for label, _ in examples(get_brand(slug).config))
 
 
 def test_chart_figure_uses_brand_colours_and_row_order():
