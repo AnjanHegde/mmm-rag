@@ -178,13 +178,12 @@ def test_scorecard_shows_empty_reply_stop_reasons(golden):
     assert "Empty model replies (stop reason): STOP, STOP" in card
 
 
-def test_previous_run_picks_latest(tmp_path, monkeypatch):
-    import mmm_rag.eval.run as run_module
-    monkeypatch.setattr(run_module, "RUNS_DIR", tmp_path)
+def test_previous_run_picks_latest(tmp_path):
     for stamp in ["20260101-000000", "20260102-000000"]:
         (tmp_path / f"{stamp}.json").write_text(json.dumps({"timestamp": stamp}))
-    assert previous_run()["timestamp"] == "20260102-000000"
-    assert previous_run(exclude=tmp_path / "20260102-000000.json")["timestamp"] == "20260101-000000"
+    assert previous_run(runs_dir=tmp_path)["timestamp"] == "20260102-000000"
+    latest = tmp_path / "20260102-000000.json"
+    assert previous_run(exclude=latest, runs_dir=tmp_path)["timestamp"] == "20260101-000000"
 
 
 def test_db_integrity(db):

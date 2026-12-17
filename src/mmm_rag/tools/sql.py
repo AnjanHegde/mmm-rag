@@ -15,7 +15,8 @@ from pathlib import Path
 
 import duckdb
 
-from mmm_rag.ingest.structured import DB_PATH, describe_schema
+from mmm_rag.brand import get_brand
+from mmm_rag.ingest.structured import describe_schema
 from mmm_rag.tools.base import Citation, ToolResult, markdown_table
 
 MAX_ROWS = 200
@@ -34,8 +35,8 @@ SQL_GUIDANCE = """Rules for writing SQL:
 class SQLTool:
     name = "query_mmm_data"
 
-    def __init__(self, db_path: Path = DB_PATH):
-        self.db_path = db_path
+    def __init__(self, db_path: Path | None = None):
+        self.db_path = db_path or get_brand().db_path
         self._schema: str | None = None
 
     def _connect(self):

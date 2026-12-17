@@ -10,9 +10,7 @@ from pathlib import Path
 
 import duckdb
 
-from mmm_rag.data.generate import DEFAULT_OUTPUT, ROOT
-
-DB_PATH = ROOT / "data" / "mmm.duckdb"
+from mmm_rag.brand import get_brand
 
 _MODEL_VERSION = "Model version identifier, e.g. brewbloom_v1"
 _MARKET = "Market: North, South, East or West; 'ALL' means all markets combined"
@@ -147,7 +145,9 @@ VIEWS: dict[str, tuple[str, str]] = {
 }
 
 
-def build_database(csv_dir: Path = DEFAULT_OUTPUT, db_path: Path = DB_PATH) -> Path:
+def build_database(csv_dir: Path | None = None, db_path: Path | None = None) -> Path:
+    csv_dir = csv_dir or get_brand().outputs_dir
+    db_path = db_path or get_brand().db_path
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
         db_path.unlink()
@@ -188,9 +188,9 @@ def _dtype(con, name: str, column: str) -> str:
                        [name, column]).fetchone()[0]
 
 
-def describe_schema(db_path: Path = DB_PATH) -> str:
+def describe_schema(db_path: Path | None = None) -> str:
     """Schema as Markdown, for the SQL tool's prompt."""
-    con = duckdb.connect(str(db_path), read_only=True)
+    con = duckdb.connect(str(db_path or get_brand().db_path), read_only=True)
     try:
         rows = con.execute("SELECT object_name, object_type, column_name, data_type, description "
                            "FROM schema_catalog").fetchall()

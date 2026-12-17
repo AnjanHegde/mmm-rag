@@ -10,12 +10,11 @@ from pathlib import Path
 
 import numpy as np
 
-from mmm_rag.data.generate import ROOT
+from mmm_rag.brand import get_brand
 from mmm_rag.ingest.documents import Chunk
 from mmm_rag.retrieval.embedders import Embedder
 from mmm_rag.retrieval.stores import BM25Index, NumpyVectorStore, reciprocal_rank_fusion
 
-INDEX_DIR = ROOT / "data" / "index"
 MODES = ("bm25", "dense", "hybrid")
 
 # Everyday words for channels -> the channel names the documents use. The documents never say that
@@ -70,7 +69,8 @@ class Retriever:
 
     # ------------------------------------------------------------ persistence
 
-    def save(self, index_dir: Path = INDEX_DIR) -> Path:
+    def save(self, index_dir: Path | None = None) -> Path:
+        index_dir = index_dir or get_brand().index_dir
         index_dir.mkdir(parents=True, exist_ok=True)
         np.save(index_dir / "vectors.npy", self.vectors)
         manifest = {"embedder": self.embedder.name, "n_chunks": len(self.chunks),
@@ -79,7 +79,8 @@ class Retriever:
         return index_dir
 
     @classmethod
-    def load(cls, chunks: list[Chunk], embedder: Embedder, index_dir: Path = INDEX_DIR) -> "Retriever":
+    def load(cls, chunks: list[Chunk], embedder: Embedder, index_dir: Path | None = None) -> "Retriever":
+        index_dir = index_dir or get_brand().index_dir
         manifest_path = index_dir / "manifest.json"
         if not manifest_path.exists():
             raise StaleIndexError("no index found; run python -m mmm_rag.retrieval.build")

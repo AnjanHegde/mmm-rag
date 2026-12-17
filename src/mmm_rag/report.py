@@ -1,22 +1,30 @@
 """Writes the latest evaluation results into the README between the RESULTS markers.
 
-Run:  python -m mmm_rag.report
+Run:  python -m mmm_rag.report [--brand brewbloom]
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
-from mmm_rag.data.generate import ROOT
+from mmm_rag.brand import ROOT, get_brand
 
 README = ROOT / "README.md"
-RETRIEVAL_RESULTS = ROOT / "evaluation" / "retrieval_results.md"
-RUNS_DIR = ROOT / "evaluation" / "runs"
 START, END = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
 
 
-def retrieval_section(path: Path = RETRIEVAL_RESULTS) -> str:
+def _link(path: Path) -> str:
+    """Path as a README link target: relative to the project root where possible."""
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def retrieval_section(path: Path | None = None) -> str:
+    path = path or get_brand().retrieval_results_path
     if not path.exists():
         return "_Not run yet: `python -m mmm_rag.retrieval.evaluate`._"
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -32,24 +40,25 @@ def retrieval_section(path: Path = RETRIEVAL_RESULTS) -> str:
     return "\n".join([intro, "", *table]).strip()
 
 
-def agent_section(runs_dir: Path = RUNS_DIR) -> str:
+def agent_section(runs_dir: Path | None = None) -> str:
+    runs_dir = runs_dir or get_brand().runs_dir
     runs = sorted(runs_dir.glob("*.json"))
     if not runs:
         return "_Not run yet: `python -m mmm_rag.eval.run`._"
     run = json.loads(runs[-1].read_text(encoding="utf-8"))
     s = run["summary"]
+    scorecard = _link(runs_dir.parent / "scorecard.md")
     lines = [f"Run {run['timestamp']} · `{run['model']}` · {s['n']} questions · "
              f"**{s['pass_rate']:.0%} passed** · database intact: {'yes' if run['db_intact'] else 'NO'}", "",
              "| Category | Questions | Pass rate |", "|---|---|---|"]
     lines += [f"| {c} | {v['n']} | {v['pass_rate']:.0%} |" for c, v in s["by_category"].items()]
     lines += ["", "| Check | Pass rate |", "|---|---|"]
     lines += [f"| {k} | {v['pass_rate']:.0%} |" for k, v in s["by_check"].items()]
-    lines += ["", "Every failure, with its expected value and the agent's answer: "
-                  "[`evaluation/scorecard.md`](evaluation/scorecard.md)."]
+    lines += ["", f"Every failure, with its expected value and the agent's answer: [`{scorecard}`]({scorecard})."]
     return "\n".join(lines)
 
 
-def results_block(retrieval_path: Path = RETRIEVAL_RESULTS, runs_dir: Path = RUNS_DIR) -> str:
+def results_block(retrieval_path: Path | None = None, runs_dir: Path | None = None) -> str:
     return "\n".join([START, "", "### Retrieval", "", retrieval_section(retrieval_path), "",
                       "### Agent (end to end)", "", agent_section(runs_dir), "", END])
 
@@ -66,5 +75,13 @@ def update_readme(readme: Path = README, **paths) -> bool:
     return changed
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--brand", help="brand folder name under brands/")
+    brand = get_brand(parser.parse_args().brand)
+    changed = update_readme(retrieval_path=brand.retrieval_results_path, runs_dir=brand.runs_dir)
+    print("README updated." if changed else "README already up to date.")
+
+
 if __name__ == "__main__":
-    print("README updated." if update_readme() else "README already up to date.")
+    main()

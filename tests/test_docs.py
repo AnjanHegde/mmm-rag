@@ -2,9 +2,14 @@ import numpy as np
 import pytest
 from pptx import Presentation
 
-from mmm_rag.docs.build_deck import DECK_PATH, build_deck
-from mmm_rag.docs.build_docs import SOURCE_DIR, build_docs
+from mmm_rag.brand import get_brand
+from mmm_rag.docs.build_deck import build_deck, deck_path
+from mmm_rag.docs.build_docs import build_docs
 from mmm_rag.docs.facts import MEDIA_ORDER, build_facts, pct, ratio
+
+BRAND = get_brand("brewbloom")
+SOURCE_DIR = BRAND.docs_dir
+DECK_PATH = deck_path(BRAND)
 
 
 @pytest.fixture(scope="module")

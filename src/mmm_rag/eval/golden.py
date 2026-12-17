@@ -8,11 +8,9 @@ from pathlib import Path
 import duckdb
 import yaml
 
-from mmm_rag.data.generate import ROOT
-from mmm_rag.ingest.structured import DB_PATH
+from mmm_rag.brand import Brand, get_brand
 from mmm_rag.tools.simulator import SpendSimulator
 
-GOLDEN_PATH = ROOT / "evaluation" / "golden_set.yaml"
 CATEGORIES = ["lookup", "comparison", "what_if", "explanation", "recommendation", "refusal", "adversarial",
               "follow_up"]
 
@@ -60,10 +58,14 @@ def _expected(spec: dict, con, sim: SpendSimulator) -> ExpectedNumber:
     return ExpectedNumber(label, value, spec.get("decimals", _default_decimals(value)))
 
 
-def load_golden(path: Path = GOLDEN_PATH, db_path: Path = DB_PATH) -> list[GoldenItem]:
+def load_golden(path: Path | None = None, db_path: Path | None = None,
+                brand: Brand | None = None) -> list[GoldenItem]:
+    """A brand's golden questions; db_path overrides the brand's database (tests use a temporary one)."""
+    brand = brand or get_brand()
+    path, db_path = path or brand.golden_path, db_path or brand.db_path
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))["questions"]
     con = duckdb.connect(str(db_path), read_only=True)
-    sim = SpendSimulator(db_path)
+    sim = SpendSimulator(db_path, brand.config)
     try:
         items = []
         for q in raw:

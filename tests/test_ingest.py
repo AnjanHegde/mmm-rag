@@ -2,9 +2,13 @@ import duckdb
 import pandas as pd
 import pytest
 
-from mmm_rag.data.generate import DEFAULT_OUTPUT, load_config
-from mmm_rag.ingest.documents import CHUNKS_PATH, SOURCE_DIR, build_chunks, load_chunks, parse_deck
+from mmm_rag.brand import get_brand
+from mmm_rag.data.generate import load_config
+from mmm_rag.ingest.documents import build_chunks, load_chunks, parse_deck
 from mmm_rag.ingest.structured import CATALOG, VIEWS, build_database, describe_schema
+
+BRAND = get_brand("brewbloom")
+DEFAULT_OUTPUT, SOURCE_DIR, CHUNKS_PATH = BRAND.outputs_dir, BRAND.docs_dir, BRAND.chunks_path
 
 
 @pytest.fixture(scope="module")

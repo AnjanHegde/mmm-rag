@@ -258,7 +258,7 @@ second attempt. Two changes in code, not in the prompt:
 
 Second run: 39/39 (100%), R02 newly passing, nothing newly failing. R02 asked five more times answered every
 time; no empty reply occurred in any of these runs, so the retry itself is proven by the unit tests, not by
-the live runs. Both runs are kept in `evaluation/runs/`.
+the live runs. Both runs are kept in the brand's `evaluation/runs/`.
 
 Not changed: the prompt line that would discourage repeated document searches. It would reduce pressure on the
 tool limit, but a prompt change affects every question; it stays an option if the limit keeps being hit.
@@ -284,3 +284,19 @@ so a fresh clone gets to a working app in one command.
 
 **No public deployment for now.** A hosted demo would spend the free API quota on strangers' questions and
 needs a public repository; the README, scorecard and a screenshot carry the evidence instead.
+
+## Multiple brands
+
+**One folder per brand.** Each brand lives in `brands/<slug>/` with its `brand.yaml`, its inputs (model
+output tables and documents), its evaluation sets and runs, and a `build/` folder of derived files. Any folder
+with a `brand.yaml` is a brand, so adding one needs no code change and no registry to update. A `Brand` object
+gives every path; modules take paths or a brand instead of fixed constants, and every command takes
+`--brand` (default: the `MMM_BRAND` variable, or the only brand when there is one).
+
+**Separate database and index per brand, not one shared database with a brand column.** The SQL is written by
+the model; with a shared table, a missing `WHERE brand = ...` would mix brands. Separate files make that
+impossible by construction. Cross-brand questions are out of scope until they get their own guardrails.
+
+**Moved without changing behaviour first.** Brewbloom moved into `brands/brewbloom/` with `git mv` (history
+kept) before any other multi-brand work. Rebuilding from scratch reproduced the data, documents, chunks and
+retrieval scores exactly; the deck differed only in the creation timestamps of its embedded chart workbooks.

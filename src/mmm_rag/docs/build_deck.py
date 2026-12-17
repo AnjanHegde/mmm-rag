@@ -15,10 +15,12 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.util import Inches, Pt
 
-from mmm_rag.data.generate import ROOT
+from mmm_rag.brand import Brand, get_brand
 from mmm_rag.docs.facts import DRIVER_LABELS, MEDIA_ORDER, build_facts, money, pct, ratio
 
-DECK_PATH = ROOT / "docs" / "source" / "brewbloom_mmm_readout.pptx"
+
+def deck_path(brand: Brand) -> Path:
+    return brand.docs_dir / f"{brand.slug}_mmm_readout.pptx"
 
 ESPRESSO = RGBColor(0x3B, 0x2A, 0x20)
 CARAMEL = RGBColor(0xC8, 0x83, 0x3A)
@@ -555,11 +557,13 @@ def slide_appendix(prs, f, n):
     ))
 
 
-def build_deck(facts: dict | None = None, path: Path = DECK_PATH) -> Path:
+def build_deck(facts: dict | None = None, path: Path | None = None, brand: Brand | None = None) -> Path:
     from mmm_rag.docs.facts import load_tables
-    f = facts or build_facts()
+    brand = brand or get_brand()
+    path = path or deck_path(brand)
+    f = facts or build_facts(brand=brand)
     if "curves" not in f:
-        f["curves"] = load_tables()["response_curves"]
+        f["curves"] = load_tables(brand.outputs_dir)["response_curves"]
     prs = Presentation()
     prs.slide_width, prs.slide_height = W, H
     prs.core_properties.title = f"{f['brand']} MMM readout"

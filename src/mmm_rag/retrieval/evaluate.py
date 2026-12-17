@@ -12,13 +12,11 @@ from pathlib import Path
 
 import yaml
 
-from mmm_rag.data.generate import ROOT
+from mmm_rag.brand import get_brand
 from mmm_rag.ingest.documents import Chunk, load_chunks
 from mmm_rag.retrieval.embedders import get_embedder
 from mmm_rag.retrieval.retriever import MODES, Retriever, StaleIndexError
 
-EVAL_SET = ROOT / "evaluation" / "retrieval_set.yaml"
-RESULTS_PATH = ROOT / "evaluation" / "retrieval_results.md"
 KS = (1, 3, 5)
 
 
@@ -40,7 +38,8 @@ def resolve(ref: str, chunks: list[Chunk]) -> str:
     raise KeyError(f"reference not found: {ref}")
 
 
-def load_questions(chunks: list[Chunk], path: Path = EVAL_SET) -> list[Question]:
+def load_questions(chunks: list[Chunk], path: Path | None = None) -> list[Question]:
+    path = path or get_brand().retrieval_set_path
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))["questions"]
     return [Question(q["id"], q["question"], {resolve(r, chunks) for r in q["relevant"]}) for q in raw]
 
@@ -85,21 +84,23 @@ def report(metrics: dict, ranks_by_mode: dict, questions: list[Question], embedd
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--embedder", default="bge", choices=["bge", "hashing"])
+    parser.add_argument("--brand", help="brand folder name under brands/")
     args = parser.parse_args()
 
-    chunks = load_chunks()
+    brand = get_brand(args.brand)
+    chunks = load_chunks(brand.chunks_path)
     embedder = get_embedder(args.embedder)
     try:
-        retriever = Retriever.load(chunks, embedder)
+        retriever = Retriever.load(chunks, embedder, brand.index_dir)
     except StaleIndexError:
         retriever = Retriever(chunks, embedder)
-    questions = load_questions(chunks)
+    questions = load_questions(chunks, brand.retrieval_set_path)
     metrics, ranks = evaluate(retriever, questions)
     text = report(metrics, ranks, questions, embedder.name)
     print(text)
     if args.embedder == "bge":
-        RESULTS_PATH.write_text(text, encoding="utf-8")
-        print(f"Wrote {RESULTS_PATH}")
+        brand.retrieval_results_path.write_text(text, encoding="utf-8")
+        print(f"Wrote {brand.retrieval_results_path}")
 
 
 if __name__ == "__main__":

@@ -12,16 +12,17 @@ from pathlib import Path
 import duckdb
 import numpy as np
 
+from mmm_rag.brand import get_brand
 from mmm_rag.data.generate import load_config
 from mmm_rag.data.transforms import media_response
-from mmm_rag.ingest.structured import DB_PATH
 from mmm_rag.tools.base import Citation, ToolResult, markdown_table
 
 
 class SpendSimulator:
     name = "simulate_spend"
 
-    def __init__(self, db_path: Path = DB_PATH, cfg: dict | None = None):
+    def __init__(self, db_path: Path | None = None, cfg: dict | None = None):
+        db_path = db_path or get_brand().db_path
         cfg = cfg or load_config()
         self.channels = list(cfg["channels"])
         self.labels = {c: v["label"] for c, v in cfg["channels"].items()}

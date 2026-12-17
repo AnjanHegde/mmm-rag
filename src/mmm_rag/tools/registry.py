@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-from mmm_rag.ingest.structured import DB_PATH
+from mmm_rag.brand import Brand, get_brand
 from mmm_rag.tools.base import ToolResult
 from mmm_rag.tools.docs_search import DocSearchTool
 from mmm_rag.tools.simulator import SpendSimulator
@@ -21,8 +21,15 @@ from mmm_rag.tools.sql import SQLTool
 
 
 class ToolRegistry:
-    def __init__(self, retriever=None, db_path: Path = DB_PATH):
-        self.tools = {t.name: t for t in [SQLTool(db_path), SpendSimulator(db_path)]}
+    """Tools over one brand's data: its database by default, or db_path (with cfg) if given."""
+
+    def __init__(self, retriever=None, db_path: Path | None = None, cfg: dict | None = None,
+                 brand: Brand | None = None):
+        if db_path is None or cfg is None:
+            brand = brand or get_brand()
+        db_path = db_path or brand.db_path
+        cfg = cfg or brand.config
+        self.tools = {t.name: t for t in [SQLTool(db_path), SpendSimulator(db_path, cfg)]}
         if retriever is not None:
             doc_tool = DocSearchTool(retriever)
             self.tools[doc_tool.name] = doc_tool
@@ -45,12 +52,14 @@ class ToolRegistry:
             return ToolResult.error(f"bad arguments for {name}: {e}")
 
 
-def default_registry() -> ToolRegistry:
+def default_registry(brand: Brand | None = None) -> ToolRegistry:
     from mmm_rag.ingest.documents import load_chunks
     from mmm_rag.retrieval.embedders import get_embedder
     from mmm_rag.retrieval.retriever import Retriever
 
-    return ToolRegistry(Retriever.load(load_chunks(), get_embedder("bge")))
+    brand = brand or get_brand()
+    retriever = Retriever.load(load_chunks(brand.chunks_path), get_embedder("bge"), brand.index_dir)
+    return ToolRegistry(retriever, brand=brand)
 
 
 def main() -> None:

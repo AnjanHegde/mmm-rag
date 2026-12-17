@@ -7,10 +7,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mmm_rag.data.generate import ROOT
+from mmm_rag.brand import Brand, get_brand
 from mmm_rag.docs.facts import MEDIA_ORDER, build_facts, money, pct, ratio
 
-SOURCE_DIR = ROOT / "docs" / "source"
 
 
 def _join(items: list[str]) -> str:
@@ -218,8 +217,10 @@ National R² is {ratio(f['fit'].loc['ALL', 'r2'])} and MAPE is {f['fit'].loc['AL
 """
 
 
-def build_docs(facts: dict | None = None, out_dir: Path = SOURCE_DIR) -> list[Path]:
-    f = facts or build_facts()
+def build_docs(facts: dict | None = None, out_dir: Path | None = None, brand: Brand | None = None) -> list[Path]:
+    brand = brand or get_brand()
+    out_dir = out_dir or brand.docs_dir
+    f = facts or build_facts(brand=brand)
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for name, render in [("model_card", model_card), ("variable_dictionary", variable_dictionary),

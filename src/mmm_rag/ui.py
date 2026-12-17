@@ -7,9 +7,7 @@ from pathlib import Path
 
 from mmm_rag.agent.graph import AgentAnswer
 from mmm_rag.agent.prompts import UNVERIFIED_WARNING
-from mmm_rag.data.generate import ROOT
-
-RUNS_DIR = ROOT / "evaluation" / "runs"
+from mmm_rag.brand import get_brand
 
 EXAMPLES = [
     ("Lookup", "What is TV's ROI and how does it compare with Search?"),
@@ -21,8 +19,8 @@ EXAMPLES = [
 ]
 
 
-def latest_run_summary(runs_dir: Path = RUNS_DIR) -> dict | None:
-    runs = sorted(runs_dir.glob("*.json"))
+def latest_run_summary(runs_dir: Path | None = None) -> dict | None:
+    runs = sorted((runs_dir or get_brand().runs_dir).glob("*.json"))
     if not runs:
         return None
     run = json.loads(runs[-1].read_text(encoding="utf-8"))

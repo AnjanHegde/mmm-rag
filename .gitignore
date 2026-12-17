@@ -3,8 +3,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 .env
-data/mmm.duckdb
-data/mmm.duckdb.wal
-data/index/
+brands/*/build/mmm.duckdb
+brands/*/build/mmm.duckdb.wal
+brands/*/build/index/
 requirements-ci.txt
 *.egg-info/

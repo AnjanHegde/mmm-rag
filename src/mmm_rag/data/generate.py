@@ -10,6 +10,8 @@ Run:  python -m mmm_rag.data.generate
 
 from __future__ import annotations
 
+import argparse
+import copy
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,11 +22,8 @@ import yaml
 from scipy.optimize import minimize
 from scipy.stats import norm
 
+from mmm_rag.brand import Brand, get_brand
 from mmm_rag.data.transforms import geometric_adstock, hill, media_response
-
-ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_CONFIG = ROOT / "config" / "brand_config.yaml"
-DEFAULT_OUTPUT = ROOT / "data" / "outputs"
 
 
 @dataclass
@@ -35,7 +34,10 @@ class ChannelParams:
     shape: float
 
 
-def load_config(path: Path = DEFAULT_CONFIG) -> dict:
+def load_config(path: Path | None = None, brand: Brand | None = None) -> dict:
+    """A brand's configuration: from path if given, else from the brand (default: the active brand)."""
+    if path is None:
+        return copy.deepcopy((brand or get_brand()).config)
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
@@ -291,7 +293,8 @@ def generate(cfg: dict) -> dict[str, pd.DataFrame | dict]:
     }
 
 
-def write_outputs(outputs: dict, out_dir: Path = DEFAULT_OUTPUT) -> None:
+def write_outputs(outputs: dict, out_dir: Path | None = None) -> None:
+    out_dir = out_dir or get_brand().outputs_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, obj in outputs.items():
         if isinstance(obj, pd.DataFrame):
@@ -301,12 +304,15 @@ def write_outputs(outputs: dict, out_dir: Path = DEFAULT_OUTPUT) -> None:
 
 
 def main() -> None:
-    outputs = generate(load_config())
-    write_outputs(outputs)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--brand", help="brand folder name under brands/")
+    brand = get_brand(parser.parse_args().brand)
+    outputs = generate(load_config(brand=brand))
+    write_outputs(outputs, brand.outputs_dir)
     s = outputs["channel_summary"]
     full = s[(s.period == "FULL") & (s.market == "ALL")]
     print(full[["channel_label", "spend", "contribution", "roi", "mroi"]].round(2).to_string(index=False))
-    print(f"Wrote {len(outputs)} files to {DEFAULT_OUTPUT}")
+    print(f"Wrote {len(outputs)} files to {brand.outputs_dir}")
 
 
 if __name__ == "__main__":

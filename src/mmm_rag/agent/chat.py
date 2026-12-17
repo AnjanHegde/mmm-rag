@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 
 from mmm_rag.agent.gemini import GeminiLLM
 from mmm_rag.agent.graph import AgentAnswer, MMMAgent
+from mmm_rag.brand import get_brand
 from mmm_rag.tools.registry import default_registry
 
 
@@ -30,12 +31,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("-q", "--question")
     parser.add_argument("--trace", action="store_true", help="show tool calls")
+    parser.add_argument("--brand", help="brand folder name under brands/")
     args = parser.parse_args()
 
     load_dotenv()
+    brand = get_brand(args.brand)
     llm = GeminiLLM()
-    agent = MMMAgent(llm, default_registry())
-    print(f"Brewbloom MMM assistant ({llm.name}).")
+    agent = MMMAgent(llm, default_registry(brand), brand.config)
+    print(f"{brand.config['brand']} MMM assistant ({llm.name}).")
 
     if args.question:
         show(agent.ask(args.question), args.trace)

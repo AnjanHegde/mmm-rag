@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from mmm_rag.data.generate import DEFAULT_OUTPUT, load_config
+from mmm_rag.brand import Brand, get_brand
+from mmm_rag.data.generate import load_config
 
 MEDIA_ORDER = ["tv", "youtube", "meta", "search", "print", "ooh"]
 DRIVER_LABELS = {
@@ -21,15 +22,18 @@ DRIVER_LABELS = {
 }
 
 
-def load_tables(out_dir: Path = DEFAULT_OUTPUT) -> dict[str, pd.DataFrame]:
+def load_tables(out_dir: Path | None = None) -> dict[str, pd.DataFrame]:
+    out_dir = out_dir or get_brand().outputs_dir
     names = ["weekly_input", "contributions_weekly", "decomposition_summary", "channel_summary",
              "response_curve_params", "response_curves", "budget_scenarios", "model_fit"]
     return {n: pd.read_csv(out_dir / f"{n}.csv") for n in names}
 
 
-def build_facts(tables: dict[str, pd.DataFrame] | None = None, cfg: dict | None = None) -> dict:
-    t = tables or load_tables()
-    cfg = cfg or load_config()
+def build_facts(tables: dict[str, pd.DataFrame] | None = None, cfg: dict | None = None,
+                brand: Brand | None = None) -> dict:
+    brand = brand or get_brand()
+    t = tables or load_tables(brand.outputs_dir)
+    cfg = cfg or load_config(brand=brand)
     labels = {ch: c["label"] for ch, c in cfg["channels"].items()}
 
     s = t["channel_summary"]

@@ -16,10 +16,8 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.util import Inches
 
-from mmm_rag.data.generate import ROOT, load_config
+from mmm_rag.brand import Brand, get_brand
 
-SOURCE_DIR = ROOT / "docs" / "source"
-CHUNKS_PATH = ROOT / "data" / "chunks.jsonl"
 FOOTER_ZONE = Inches(0.8)
 QUESTION = re.compile(r"^\*\*(.+\?)\*\*\s*$")
 HEADING = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
@@ -165,8 +163,10 @@ def markdown_chunks(path: Path, brand: str, version: str) -> list[Chunk]:
 
 # ---------------------------------------------------------------- build
 
-def build_chunks(source_dir: Path = SOURCE_DIR, out_path: Path = CHUNKS_PATH) -> list[Chunk]:
-    cfg = load_config()
+def build_chunks(source_dir: Path | None = None, out_path: Path | None = None,
+                 brand: Brand | None = None) -> list[Chunk]:
+    b = brand or get_brand()
+    source_dir, out_path, cfg = source_dir or b.docs_dir, out_path or b.chunks_path, b.config
     brand, version = cfg["brand"], cfg["model_version"]
     chunks: list[Chunk] = []
     for deck in sorted(source_dir.glob("*.pptx")):
@@ -183,6 +183,6 @@ def build_chunks(source_dir: Path = SOURCE_DIR, out_path: Path = CHUNKS_PATH) ->
     return chunks
 
 
-def load_chunks(path: Path = CHUNKS_PATH) -> list[Chunk]:
-    with open(path, encoding="utf-8") as f:
+def load_chunks(path: Path | None = None) -> list[Chunk]:
+    with open(path or get_brand().chunks_path, encoding="utf-8") as f:
         return [Chunk(**json.loads(line)) for line in f if line.strip()]

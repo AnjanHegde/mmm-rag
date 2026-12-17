@@ -86,7 +86,7 @@ Run 20261217-170845 · `gemini-3.8-flash` · 39 questions · **100% passed** · 
 | refusal | 100% |
 | no_tools | 100% |
 
-Every failure, with its expected value and the agent's answer: [`evaluation/scorecard.md`](evaluation/scorecard.md).
+Every failure, with its expected value and the agent's answer: [`brands/brewbloom/evaluation/scorecard.md`](brands/brewbloom/evaluation/scorecard.md).
 
 <!-- RESULTS:END -->
 
@@ -119,7 +119,13 @@ python -m mmm_rag.report                    # refresh the Results section above
 ## Project layout
 
 ```
-config/brand_config.yaml      ground-truth parameters (true ROIs, adstock, saturation, markets)
+brands/<brand>/               one folder per brand; any folder with a brand.yaml is picked up
+  brand.yaml                  identity and ground-truth parameters (true ROIs, adstock, saturation, markets)
+  inputs/model_outputs/       MMM output tables (CSV)
+  inputs/docs/                readout deck and documents
+  evaluation/                 golden set, retrieval set, run history, scorecard
+  build/                      DuckDB, chunks and search index, rebuilt from inputs
+src/mmm_rag/brand.py          brand discovery and every per-brand path
 src/mmm_rag/data/             synthetic data generator and media transforms
 src/mmm_rag/docs/             readout deck and document builders (one facts module)
 src/mmm_rag/ingest/           DuckDB loader with schema catalog; document chunker
@@ -128,7 +134,6 @@ src/mmm_rag/tools/            SQL, simulator and document-search tools with JSON
 src/mmm_rag/agent/            LLM interface, Gemini adapter, LangGraph agent, grounding check
 src/mmm_rag/eval/             golden-set loader, deterministic scoring, runner and scorecard
 app.py                        Streamlit chat UI
-evaluation/                   golden set, retrieval set, run history, scorecard
 docs/decisions.md             every design decision and the alternative it beat
 ```
 

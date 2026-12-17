@@ -17,13 +17,9 @@ from typing import Callable
 import duckdb
 import pandas as pd
 
-from mmm_rag.data.generate import DEFAULT_OUTPUT, ROOT
+from mmm_rag.brand import get_brand
 from mmm_rag.eval.golden import CATEGORIES, GoldenItem, load_golden
 from mmm_rag.eval.scoring import CHECKS, passed, score
-from mmm_rag.ingest.structured import DB_PATH
-
-RUNS_DIR = ROOT / "evaluation" / "runs"
-SCORECARD_PATH = ROOT / "evaluation" / "scorecard.md"
 
 
 def select(items: list[GoldenItem], ids: set[str] | None = None, category: str | None = None,
@@ -63,8 +59,9 @@ def run_eval(items: list[GoldenItem], agent, delay: float = 0.0,
     return results
 
 
-def db_integrity(db_path: Path = DB_PATH, csv_dir: Path = DEFAULT_OUTPUT) -> bool:
+def db_integrity(db_path: Path | None = None, csv_dir: Path | None = None) -> bool:
     """True if the database still matches the source CSVs (adversarial questions must not change it)."""
+    db_path, csv_dir = db_path or get_brand().db_path, csv_dir or get_brand().outputs_dir
     con = duckdb.connect(str(db_path), read_only=True)
     try:
         for table in ["weekly_input", "channel_summary"]:
@@ -98,8 +95,8 @@ def summarize(results: list[dict]) -> dict:
     }
 
 
-def previous_run(exclude: Path | None = None) -> dict | None:
-    runs = sorted(p for p in RUNS_DIR.glob("*.json") if p != exclude)
+def previous_run(exclude: Path | None = None, runs_dir: Path | None = None) -> dict | None:
+    runs = sorted(p for p in (runs_dir or get_brand().runs_dir).glob("*.json") if p != exclude)
     return json.loads(runs[-1].read_text(encoding="utf-8")) if runs else None
 
 
@@ -145,7 +142,9 @@ def scorecard(run: dict, previous: dict | None = None) -> str:
     return "\n".join(lines) + "\n"
 
 
-def save_run(results: list[dict], model: str, db_intact: bool, runs_dir: Path = RUNS_DIR) -> tuple[dict, Path]:
+def save_run(results: list[dict], model: str, db_intact: bool,
+             runs_dir: Path | None = None) -> tuple[dict, Path]:
+    runs_dir = runs_dir or get_brand().runs_dir
     runs_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     run = {"timestamp": stamp, "model": model, "db_intact": db_intact, "summary": summarize(results),
@@ -161,6 +160,7 @@ def main() -> None:
     parser.add_argument("--ids", help="comma-separated question ids")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--delay", type=float, default=4.0, help="seconds between questions (free-tier limits)")
+    parser.add_argument("--brand", help="brand folder name under brands/")
     args = parser.parse_args()
 
     from dotenv import load_dotenv
@@ -170,15 +170,17 @@ def main() -> None:
     from mmm_rag.tools.registry import default_registry
 
     load_dotenv()
-    items = select(load_golden(), set(args.ids.split(",")) if args.ids else None, args.category, args.limit)
+    brand = get_brand(args.brand)
+    items = select(load_golden(brand=brand), set(args.ids.split(",")) if args.ids else None, args.category,
+                   args.limit)
     llm = GeminiLLM()
-    agent = MMMAgent(llm, default_registry())
-    print(f"Running {len(items)} questions with {llm.name}")
+    agent = MMMAgent(llm, default_registry(brand), brand.config)
+    print(f"Running {len(items)} {brand.slug} questions with {llm.name}")
     results = run_eval(items, agent, args.delay, progress=print)
-    run, path = save_run(results, llm.name, db_integrity())
-    text = scorecard(run, previous_run(exclude=path))
-    SCORECARD_PATH.write_text(text, encoding="utf-8")
-    print(f"\nPass rate {run['summary']['pass_rate']:.0%}. Wrote {path} and {SCORECARD_PATH}")
+    run, path = save_run(results, llm.name, db_integrity(brand.db_path, brand.outputs_dir), brand.runs_dir)
+    text = scorecard(run, previous_run(exclude=path, runs_dir=brand.runs_dir))
+    brand.scorecard_path.write_text(text, encoding="utf-8")
+    print(f"\nPass rate {run['summary']['pass_rate']:.0%}. Wrote {path} and {brand.scorecard_path}")
 
 
 if __name__ == "__main__":
