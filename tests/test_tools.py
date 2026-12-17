@@ -5,7 +5,7 @@ from mmm_rag.ingest.documents import load_chunks
 from mmm_rag.ingest.structured import build_database
 from mmm_rag.retrieval.embedders import HashingEmbedder
 from mmm_rag.retrieval.retriever import Retriever
-from mmm_rag.tools.base import ToolResult, markdown_table
+from mmm_rag.tools.base import ToolResult, format_value, markdown_table
 from mmm_rag.tools.registry import ToolRegistry
 from mmm_rag.tools.simulator import SpendSimulator
 from mmm_rag.tools.sql import MAX_ROWS, SQLTool
@@ -47,7 +47,7 @@ def registry(db_path):
 
 def test_select_returns_table_and_cites_query(sql):
     r = sql.run("SELECT channel, roi FROM v_channel_roi WHERE channel = 'tv'")
-    assert r.ok and "| tv | 1.8 |" in r.content
+    assert r.ok and "| tv | 1.80 |" in r.content
     assert r.citations[0].source == "duckdb" and "v_channel_roi" in r.citations[0].locator
 
 
@@ -214,3 +214,9 @@ def test_registry_errors_are_results(registry, name, args, message):
 def test_markdown_table_formatting():
     t = markdown_table(["a", "b"], [(1234.567, 0.12345), (None, "x")])
     assert "| 1,234.6 | 0.1235 |" in t and "|  | x |" in t
+
+
+@pytest.mark.parametrize("value,text", [(3.0, "3.00"), (3.5, "3.50"), (1.8244, "1.8244"), (0.25, "0.25"),
+                                        (-0.0172, "-0.0172"), (2141.18, "2,141.2"), (7, "7")])
+def test_small_numbers_keep_two_decimals(value, text):
+    assert format_value(value) == text

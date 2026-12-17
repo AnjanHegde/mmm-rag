@@ -384,3 +384,8 @@ response curve, current against optimal spend) and a `chart` check that passes o
 drawn; a failed `plot_data` call counts as no chart. First live run: charts drawn for 8 of 8 questions, 7 of 8
 passing every check. The failure (Frostleaf G01) wrote Search's ROI of 3.00 as "3": the SQL tool's tables drop
 trailing zeros, and the answer copied that despite the prompt's "write ROI as 1.80" rule.
+
+**Tool tables keep at least two decimals.** Numbers under 100 are shown with two to four decimals (3.0 as
+"3.00", 3.5 as "3.50"), so the model copies ratios in the form the prompt asks for. Fixes the Frostleaf G01
+failure above; the rerun wrote "ROI of 3.00" and passed. The grounding check compares values, not text, so it
+is unaffected.

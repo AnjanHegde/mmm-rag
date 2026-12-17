@@ -28,7 +28,13 @@ def format_value(v) -> str:
     if v is None:
         return ""
     if isinstance(v, float):
-        return f"{v:,.4f}".rstrip("0").rstrip(".") if abs(v) < 100 else f"{v:,.1f}"
+        if abs(v) >= 100:
+            return f"{v:,.1f}"
+        # Up to 4 decimals, never fewer than 2, so a ratio of 3.0 reads "3.00" and is not copied as "3"
+        text = f"{v:,.4f}"
+        while text.endswith("0") and len(text.split(".")[1]) > 2:
+            text = text[:-1]
+        return text
     return str(v)
 
 
