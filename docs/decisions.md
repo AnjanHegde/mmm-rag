@@ -333,3 +333,21 @@ wording, which a test checks.
 `retrieval.build` passed the chosen brand's paths but let the configuration default to "the only brand", which
 failed as soon as Frostleaf existed. Both now pass the brand's configuration explicitly. The test suite selects
 Brewbloom through MMM_BRAND in conftest.py, the same way a user picks a brand.
+
+**Brands are checked before they are built.** `python -m mmm_rag.validate` checks that a brand folder has every
+model output table with the columns the database and tools rely on, that channels and markets in the tables
+match brand.yaml, that every row carries the model version brand.yaml names, that brand.yaml has the settings
+the agent needs, and that there are documents to search. `ingest.build` runs the same check and refuses to
+build a brand that fails, listing every problem at once. A missing golden or retrieval set is only a warning,
+since a new brand can be used before it has an evaluation. Rejected: letting DuckDB or the tools fail later,
+which would surface one problem at a time and far from its cause.
+
+**Every brand is built by default.** `ingest.build` and the CI build step cover every folder under brands/ when
+no brand is named, so adding a brand needs no change to scripts or CI. `run_all.ps1` regenerates only synthetic
+brands (those whose brand.yaml has generator settings); a brand with real model outputs keeps its inputs.
+
+**One app, a brand dropdown.** The sidebar lists every brand; title, icon, description and example questions
+come from brand.yaml. Switching brand starts a new conversation, because a follow-up like "and in the South
+market?" only makes sense within one brand's data. Each brand's agent is created the first time the brand is
+opened and kept for the session, so switching back is instant. Rejected: one agent with a brand argument on
+every tool, which would let a single conversation mix two brands' numbers.

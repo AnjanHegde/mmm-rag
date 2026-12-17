@@ -104,3 +104,18 @@ def get_brand(slug: str | None = None, brands_dir: Path = BRANDS_DIR) -> Brand:
     if slug not in available:
         raise ValueError(f"Unknown brand {slug!r}. Available: {', '.join(available) or 'none'}.")
     return Brand(slug, brands_dir / slug)
+
+
+def is_synthetic(brand: Brand) -> bool:
+    """True if the brand's outputs come from the synthetic generator (its brand.yaml has generator settings)."""
+    return "seed" in brand.config
+
+
+if __name__ == "__main__":
+    # Prints one slug per line for scripts; --synthetic lists only brands the generator can rebuild
+    import sys
+
+    synthetic_only = "--synthetic" in sys.argv
+    for s in list_brands():
+        if not synthetic_only or is_synthetic(get_brand(s)):
+            print(s)

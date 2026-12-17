@@ -1,6 +1,7 @@
-"""Streamlit chat app for the Brewbloom MMM assistant.
+"""Streamlit chat app for the MMM assistant, one brand at a time.
 
 Run:  streamlit run app.py
+The sidebar lists every folder under brands/; MMM_BRAND picks the one shown first.
 """
 
 from __future__ import annotations
@@ -9,12 +10,20 @@ import os
 
 import streamlit as st
 
-from mmm_rag.ui import EXAMPLES, body_text, escape_markdown, latest_run_summary, source_lines, trace_rows
+from mmm_rag.brand import BRAND_ENV, get_brand, list_brands
+from mmm_rag.ui import body_text, escape_markdown, examples, latest_run_summary, source_lines, trace_rows
 
-st.set_page_config(page_title="Brewbloom MMM assistant", page_icon="☕", layout="centered")
+BRANDS = list_brands()
+if "brand" not in st.session_state:
+    st.session_state.brand = os.environ.get(BRAND_ENV) if os.environ.get(BRAND_ENV) in BRANDS else BRANDS[0]
+brand = get_brand(st.session_state.brand)
+cfg = brand.config
+icon = cfg.get("icon", "📊")
+
+st.set_page_config(page_title=f"{cfg['brand']} MMM assistant", page_icon=icon, layout="centered")
 
 
-def create_agent():
+def create_agent(brand):
     from dotenv import load_dotenv
 
     load_dotenv()
@@ -24,7 +33,7 @@ def create_agent():
     from mmm_rag.agent.graph import MMMAgent
     from mmm_rag.tools.registry import default_registry
 
-    return MMMAgent(GeminiLLM(), default_registry())
+    return MMMAgent(GeminiLLM(), default_registry(brand), brand.config)
 
 
 def show_answer(answer) -> None:
@@ -44,32 +53,43 @@ def show_answer(answer) -> None:
             st.dataframe(rows, hide_index=True, use_container_width=True)
 
 
-if "agent" not in st.session_state:
-    st.session_state.agent = create_agent()
-if "history" not in st.session_state:
+def start_new_conversation() -> None:
+    """Clears the chat; also runs when the brand changes, since a conversation is about one brand."""
     st.session_state.history = []
-agent = st.session_state.agent
+    st.session_state.pop("pending", None)
+    for agent in st.session_state.get("agents", {}).values():
+        if agent is not None:
+            agent.reset()
+
+
+# One agent per brand, created the first time the brand is opened and kept for the session
+st.session_state.setdefault("agents", {})
+st.session_state.setdefault("history", [])
+if brand.slug not in st.session_state.agents:
+    st.session_state.agents[brand.slug] = create_agent(brand)
+agent = st.session_state.agents[brand.slug]
 
 with st.sidebar:
-    st.header("☕ Brewbloom MMM")
-    st.caption("Ask about ROI, contributions, budget what-ifs, methodology and caveats. "
-               "All data is synthetic.")
+    if len(BRANDS) > 1:
+        st.selectbox("Brand", BRANDS, key="brand", on_change=start_new_conversation,
+                     format_func=lambda s: f"{get_brand(s).config.get('icon', '📊')} {get_brand(s).config['brand']}")
+    st.header(f"{icon} {cfg['brand']} MMM")
+    st.caption(f"{cfg['category']}, {cfg['country']}. Ask about ROI, contributions, budget what-ifs, methodology "
+               "and caveats. All data is synthetic.")
     if agent is not None:
         st.caption(f"Model: `{agent.model_name}`")
-    summary = latest_run_summary()
+    summary = latest_run_summary(brand.runs_dir)
     if summary:
         st.metric("Evaluation pass rate", f"{summary['pass_rate']:.0%}",
                   help=f"{summary['n']} golden questions, run {summary['timestamp']} with {summary['model']}")
     st.subheader("Try")
-    for label, question in EXAMPLES:
+    for label, question in examples(cfg):
         if st.button(question, key=f"ex-{label}", use_container_width=True):
             st.session_state.pending = question
     if st.button("New conversation", type="primary", use_container_width=True):
-        st.session_state.history = []
-        if agent is not None:
-            agent.reset()
+        start_new_conversation()
 
-st.title("Brewbloom MMM assistant")
+st.title(f"{cfg['brand']} MMM assistant")
 
 if agent is None:
     st.error("No Gemini API key found. Copy `.env.example` to `.env`, add your key from "
@@ -82,7 +102,7 @@ for turn in st.session_state.history:
     with st.chat_message("assistant"):
         show_answer(turn["answer"])
 
-question = st.chat_input("Ask about the Brewbloom MMM") or st.session_state.pop("pending", None)
+question = st.chat_input(f"Ask about the {cfg['brand']} MMM") or st.session_state.pop("pending", None)
 if question:
     with st.chat_message("user"):
         st.markdown(escape_markdown(question))

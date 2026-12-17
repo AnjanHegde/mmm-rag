@@ -32,6 +32,14 @@ seasonality:
   peak_season: winter           # the documents explain the cycle in these words
   reason: winter demand for hot beverages
 
+examples:                       # sidebar buttons in the app
+  - {label: Lookup, question: "What is TV's ROI and how does it compare with Search?"}
+  - {label: What-if, question: "What happens if we move 10% of TV spend into YouTube?"}
+  - {label: Recommendation, question: "Should we cut Print?"}
+  - {label: Explanation, question: "Why is marginal ROI lower than average ROI?"}
+  - {label: Markets, question: "Which market responds best to media?"}
+  - {label: Limits, question: "What if we triple TV spend?"}
+
 deck_colors:                    # hex RGB for the readout deck
   dark: 3B2A20                  # title slides, headings, table headers
   accent: C8833A                # paid media in charts

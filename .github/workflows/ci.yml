@@ -19,7 +19,7 @@ jobs:
           grep -v sentence-transformers requirements.txt > requirements-ci.txt
           pip install -r requirements-ci.txt
           pip install -e .
-      - name: Build database and chunks
+      - name: Check inputs and build every brand's database and chunks
         run: python -m mmm_rag.ingest.build
       - name: Test
         run: pytest -q

@@ -9,14 +9,18 @@ from mmm_rag.agent.graph import AgentAnswer
 from mmm_rag.agent.prompts import UNVERIFIED_WARNING
 from mmm_rag.brand import get_brand
 
-EXAMPLES = [
-    ("Lookup", "What is TV's ROI and how does it compare with Search?"),
-    ("What-if", "What happens if we move 10% of TV spend into YouTube?"),
-    ("Recommendation", "Should we cut Print?"),
+# Shown when a brand's brand.yaml lists no examples of its own
+DEFAULT_EXAMPLES = [
+    ("Lookup", "Which channel has the highest ROI?"),
     ("Explanation", "Why is marginal ROI lower than average ROI?"),
     ("Markets", "Which market responds best to media?"),
-    ("Limits", "What if we triple TV spend?"),
+    ("Budget", "How much more could we get from the same budget?"),
 ]
+
+
+def examples(cfg: dict) -> list[tuple[str, str]]:
+    """(label, question) pairs for the sidebar buttons, from brand.yaml's examples if it has them."""
+    return [(e["label"], e["question"]) for e in cfg.get("examples", [])] or DEFAULT_EXAMPLES
 
 
 def latest_run_summary(runs_dir: Path | None = None) -> dict | None:

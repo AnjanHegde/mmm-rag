@@ -4,7 +4,9 @@ from streamlit.testing.v1 import AppTest
 
 from mmm_rag.agent.graph import AgentAnswer, Source
 from mmm_rag.tools.base import Citation
-from mmm_rag.ui import EXAMPLES, body_text, escape_markdown, latest_run_summary, source_lines, trace_rows
+from mmm_rag.brand import get_brand
+from mmm_rag.ui import DEFAULT_EXAMPLES, body_text, escape_markdown, examples, latest_run_summary, source_lines, \
+    trace_rows
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
@@ -31,9 +33,13 @@ class FakeAgent:
         self.resets += 1
 
 
-def run_app(agent):
+EXAMPLES = examples(get_brand("brewbloom").config)
+
+
+def run_app(agent, **others):
+    """Runs the app on Brewbloom (MMM_BRAND, from conftest) with fake agents for it and any other brands."""
     at = AppTest.from_file(APP, default_timeout=30)
-    at.session_state["agent"] = agent
+    at.session_state["agents"] = {"brewbloom": agent, **others}
     return at.run()
 
 
@@ -86,3 +92,21 @@ def test_latest_run_summary(tmp_path):
     (tmp_path / "20260101-000000.json").write_text(
         '{"timestamp": "20260101-000000", "model": "m", "summary": {"n": 39, "pass_rate": 0.9}}')
     assert latest_run_summary(tmp_path)["pass_rate"] == 0.9
+
+
+def test_switching_brand_starts_a_new_conversation_with_that_brands_agent():
+    brew, frost = FakeAgent(), FakeAgent()
+    at = run_app(brew, frostleaf=frost)
+    assert at.title[0].value == "Brewbloom MMM assistant"
+    at.chat_input[0].set_value("q1").run()
+    at.selectbox(key="brand").set_value("frostleaf").run()
+    assert at.title[0].value == "Frostleaf MMM assistant"
+    assert at.session_state["history"] == [] and brew.resets == 1
+    at.chat_input[0].set_value("q2").run()
+    assert brew.asked == ["q1"] and frost.asked == ["q2"]
+    assert any("Influencer" in b.label for b in at.button)
+
+
+def test_examples_come_from_the_brand():
+    assert examples({"examples": [{"label": "A", "question": "Why?"}]}) == [("A", "Why?")]
+    assert examples({}) == DEFAULT_EXAMPLES
