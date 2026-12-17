@@ -4,11 +4,11 @@ import pytest
 
 from mmm_rag.brand import get_brand
 from mmm_rag.data.generate import load_config
-from mmm_rag.ingest.documents import build_chunks, load_chunks, parse_deck
+from mmm_rag.ingest.documents import build_chunks, parse_deck
 from mmm_rag.ingest.structured import TABLES, VIEWS, build_database, catalog, describe_schema
 
 BRAND = get_brand("brewbloom")
-DEFAULT_OUTPUT, SOURCE_DIR, CHUNKS_PATH = BRAND.outputs_dir, BRAND.docs_dir, BRAND.chunks_path
+DEFAULT_OUTPUT, SOURCE_DIR = BRAND.outputs_dir, BRAND.docs_dir
 
 
 @pytest.fixture(scope="module")
@@ -146,10 +146,3 @@ def test_parse_deck_reads_titles():
 def test_rebuild_is_identical(chunks, tmp_path):
     again = build_chunks(out_path=tmp_path / "again.jsonl")
     assert [(c.chunk_id, c.text) for c in again] == [(c.chunk_id, c.text) for c in chunks]
-
-
-def test_committed_chunks_are_current(chunks):
-    assert CHUNKS_PATH.exists(), "chunks missing; run python -m mmm_rag.ingest.build"
-    committed = load_chunks(CHUNKS_PATH)
-    assert [(c.chunk_id, c.text) for c in committed] == [(c.chunk_id, c.text) for c in chunks], \
-        "chunks are stale; run python -m mmm_rag.ingest.build"

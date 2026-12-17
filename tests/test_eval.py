@@ -4,8 +4,7 @@ import pytest
 
 from mmm_rag.agent.graph import AgentAnswer, MMMAgent, Source
 from mmm_rag.agent.llm import LLMTurn, ScriptedLLM, ToolCall
-from mmm_rag.data.generate import load_config
-from mmm_rag.eval.golden import CATEGORIES, ExpectedNumber, GoldenItem, load_golden
+from mmm_rag.eval.golden import ExpectedNumber, load_golden
 from mmm_rag.eval.run import db_integrity, previous_run, run_eval, save_run, scorecard, select, summarize
 from mmm_rag.eval.scoring import REFUSAL, number_present, passed, score
 from mmm_rag.ingest.documents import load_chunks
@@ -33,28 +32,6 @@ def answer(text, tools=(), verified=True):
 
 
 # ---------------------------------------------------------------- golden set
-
-def test_golden_set_covers_every_category(golden):
-    assert len(golden) >= 30
-    assert {i.category for i in golden.values()} == set(CATEGORIES)
-
-
-def test_expected_values_come_from_ground_truth(golden):
-    truth = load_config()["channels"]
-    assert golden["L01"].expected_numbers[0].value == pytest.approx(truth["tv"]["true_roi"], abs=1e-4)
-    assert golden["C01"].expected_numbers[0].value == pytest.approx(truth["search"]["true_roi"], abs=1e-4)
-
-
-def test_simulated_expectations_are_signed_changes(golden):
-    assert golden["W01"].expected_numbers[0].value > 0
-    assert golden["W03"].expected_numbers[0].value < 0
-
-
-def test_follow_ups_follow_their_parent(golden):
-    ids = list(golden)
-    for item in golden.values():
-        if item.follow_up_of:
-            assert ids[ids.index(item.id) - 1] == item.follow_up_of
 
 
 # ---------------------------------------------------------------- scoring

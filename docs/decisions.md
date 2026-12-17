@@ -351,3 +351,15 @@ come from brand.yaml. Switching brand starts a new conversation, because a follo
 market?" only makes sense within one brand's data. Each brand's agent is created the first time the brand is
 opened and kept for the session, so switching back is instant. Rejected: one agent with a brand argument on
 every tool, which would let a single conversation mix two brands' numbers.
+
+**Brand checks run once per brand; logic tests run once.** `tests/test_brands.py` holds every check that
+depends on a brand's files: inputs valid, model outputs, documents, deck and chunks current, storyline true,
+golden and retrieval sets well formed, BM25 baseline. Each runs for every folder under brands/, so a new brand
+is covered without touching the tests. The generator's invariants (contributions sum to sales, ROIs match
+ground truth) run for every synthetic brand. Tests of code (parsing, scoring, retrieval maths, the agent graph)
+still run once, on Brewbloom: running them per brand would double the suite and find nothing new. The
+committed model outputs are now compared byte for byte with a fresh generation, a check that did not exist for
+Brewbloom before. Rejected: parametrising the whole suite by brand.
+
+**The README reports every brand.** `python -m mmm_rag.report` writes one results section per brand, so a
+brand without an evaluation shows "not run yet" instead of being left out.

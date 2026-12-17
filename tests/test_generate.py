@@ -1,12 +1,14 @@
 import numpy as np
 import pytest
 
-from mmm_rag.data.generate import generate, load_config
+from mmm_rag.brand import get_brand, is_synthetic, list_brands
+from mmm_rag.data.generate import generate
 
 
-@pytest.fixture(scope="module")
-def cfg():
-    return load_config()
+@pytest.fixture(scope="module", params=[s for s in list_brands() if is_synthetic(get_brand(s))])
+def cfg(request):
+    """Each synthetic brand's configuration; every test here runs once per brand."""
+    return get_brand(request.param).config
 
 
 @pytest.fixture(scope="module")

@@ -28,12 +28,6 @@ def _edit_yaml(root, change):
     (root / "brand.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
 
 
-@pytest.mark.parametrize("slug", ["brewbloom", "frostleaf"])
-def test_every_brand_is_valid(slug):
-    report = validate_brand(get_brand(slug))
-    assert report.ok, report.errors
-
-
 def test_copy_is_valid_but_warns_about_missing_evaluation(brand_copy):
     report = _validate(brand_copy)
     assert report.ok and len(report.warnings) == 2

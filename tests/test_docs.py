@@ -3,13 +3,9 @@ import pytest
 from pptx import Presentation
 
 from mmm_rag.brand import get_brand
-from mmm_rag.docs.build_deck import build_deck, deck_path
+from mmm_rag.docs.build_deck import build_deck
 from mmm_rag.docs.build_docs import build_docs
 from mmm_rag.docs.facts import build_facts, money_formatter, pct, ratio, story_problems
-
-BRAND = get_brand("brewbloom")
-SOURCE_DIR = BRAND.docs_dir
-DECK_PATH = deck_path(BRAND)
 
 
 @pytest.fixture(scope="module")
@@ -107,29 +103,10 @@ def test_docs_mention_key_facts(facts, tmp_path):
         assert f"spend_{ch}" in paths["variable_dictionary"]
 
 
-def test_committed_docs_are_current(facts, tmp_path):
-    for p in build_docs(facts, tmp_path):
-        committed = SOURCE_DIR / p.name
-        assert committed.exists(), f"{p.name} missing; run python -m mmm_rag.docs.build"
-        assert committed.read_text(encoding="utf-8") == p.read_text(encoding="utf-8"), \
-            f"{p.name} is stale; run python -m mmm_rag.docs.build"
-
-
-def test_committed_deck_is_current(facts):
-    assert DECK_PATH.exists(), "deck missing; run python -m mmm_rag.docs.build"
-    values = _series(_charts(Presentation(DECK_PATH))[5])
-    expected = [facts["channels"][c]["roi"] for c in facts["by_roi"]]
-    assert np.allclose(values, expected, atol=0.005), "deck is stale; run python -m mmm_rag.docs.build"
-
-
 def test_money_is_written_in_the_brands_currency():
     assert money_formatter({"currency_unit": "INR lakh", "currency_symbol": "₹"})(1234.4) == "₹1,234 lakh"
     assert money_formatter({"currency_unit": "USD thousand", "currency_symbol": "$"})(-67.2) == "-$67 thousand"
     assert money_formatter({"currency_unit": "EUR", "currency_symbol": "€"})(5) == "€5"
-
-
-def test_brewbloom_storyline_holds(facts):
-    assert story_problems(facts) == []
 
 
 def test_false_storyline_claim_stops_the_build(facts, tmp_path):

@@ -3,7 +3,7 @@ import pytest
 
 from mmm_rag.ingest.documents import load_chunks
 from mmm_rag.retrieval.embedders import HashingEmbedder
-from mmm_rag.retrieval.evaluate import evaluate, first_hit_rank, load_questions, score
+from mmm_rag.retrieval.evaluate import first_hit_rank, score
 from mmm_rag.retrieval.retriever import Retriever, StaleIndexError, channel_synonyms, expand_query
 from mmm_rag.retrieval.stores import BM25Index, NumpyVectorStore, reciprocal_rank_fusion, tokenize
 
@@ -124,11 +124,6 @@ def test_index_detects_different_embedder(chunks, retriever, tmp_path):
 
 # ---------------------------------------------------------------- evaluation
 
-def test_every_eval_reference_resolves(chunks):
-    questions = load_questions(chunks)
-    assert len(questions) >= 20
-    assert all(q.relevant for q in questions)
-
 
 def test_metrics():
     assert first_hit_rank(["a", "b", "c"], {"c"}) == 3
@@ -136,8 +131,3 @@ def test_metrics():
     m = score([1, 3, None, 2])
     assert m["hit@1"] == 0.25 and m["hit@3"] == 0.75
     assert m["mrr"] == pytest.approx((1 + 1 / 3 + 1 / 2) / 4)
-
-
-def test_bm25_baseline_does_not_regress(chunks, retriever):
-    metrics, _ = evaluate(retriever, load_questions(chunks))
-    assert metrics["bm25"]["hit@5"] >= 0.85
