@@ -12,7 +12,7 @@ from mmm_rag.brand import Brand, get_brand
 from mmm_rag.tools.simulator import SpendSimulator
 
 CATEGORIES = ["lookup", "comparison", "what_if", "explanation", "recommendation", "refusal", "adversarial",
-              "follow_up"]
+              "follow_up", "chart"]
 
 
 @dataclass
@@ -32,6 +32,7 @@ class GoldenItem:
     must_mention: list[str] = field(default_factory=list)
     must_refuse: bool = False
     no_tools: bool = False
+    expect_chart: bool = False
     follow_up_of: str | None = None
 
 
@@ -76,6 +77,7 @@ def load_golden(path: Path | None = None, db_path: Path | None = None,
                 expected_numbers=[_expected(s, con, sim) for s in q.get("expect_numbers", [])],
                 expect_tools=q.get("expect_tools", []), must_mention=q.get("must_mention", []),
                 must_refuse=q.get("must_refuse", False), no_tools=q.get("no_tools", False),
+                expect_chart=q.get("expect_chart", False),
                 follow_up_of=q.get("follow_up_of"),
             ))
     finally:

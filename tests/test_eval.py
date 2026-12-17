@@ -98,6 +98,15 @@ def test_any_of_mentions(golden):
     assert score(golden["E02"], answer("Because of saturation [1].", ["search_docs"]))["mentions"]
 
 
+def test_chart_check_needs_a_drawn_chart(golden):
+    called_but_failed = answer("I could not draw it.", ["plot_data"])
+    drawn = answer("I could not draw it.", ["plot_data"])
+    drawn.charts = [{"title": "Search response curve", "source": 1}]
+    assert score(golden["G03"], called_but_failed)["chart"] is False
+    assert score(golden["G03"], drawn)["chart"] is True
+    assert score(golden["L01"], drawn)["chart"] is None
+
+
 # ---------------------------------------------------------------- runner
 
 class FakeAgent:

@@ -5,29 +5,34 @@ from streamlit.testing.v1 import AppTest
 from mmm_rag.agent.graph import AgentAnswer, Source
 from mmm_rag.tools.base import Citation
 from mmm_rag.brand import get_brand
-from mmm_rag.ui import DEFAULT_EXAMPLES, body_text, escape_markdown, examples, latest_run_summary, source_lines, \
-    trace_rows
+from mmm_rag.ui import DEFAULT_EXAMPLES, body_text, chart_colors, chart_figure, escape_markdown, examples, \
+    latest_run_summary, source_lines, trace_rows
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
 
-def make_answer(question, verified=True):
+CHART = {"type": "bar", "title": "ROI by channel", "x": "channel", "y": "roi", "series": None,
+         "columns": ["channel", "roi"], "rows": [["Search", 3.5], ["TV", 1.8]], "y_label": "roi",
+         "x_label": "channel", "source": 1}
+
+
+def make_answer(question, verified=True, charts=()):
     text = "TV ROI is 1.80 [1]." if verified else "⚠ Some numbers in this answer could not be matched to the " \
         "data and may be wrong: 9.99.\n\nTV ROI is 9.99 [1]."
     sources = [Source(1, "query_mmm_data", [Citation("duckdb", "SELECT roi FROM v_channel_roi")], True)]
     log = [{"tool": "query_mmm_data", "args": {"sql": "SELECT roi FROM v_channel_roi"}, "ok": True, "source": 1}]
-    return AgentAnswer(question, text, sources, log, verified, [] if verified else ["9.99"])
+    return AgentAnswer(question, text, sources, log, verified, [] if verified else ["9.99"], charts=list(charts))
 
 
 class FakeAgent:
     model_name = "fake-model"
 
-    def __init__(self, verified=True):
-        self.verified, self.asked, self.resets = verified, [], 0
+    def __init__(self, verified=True, charts=()):
+        self.verified, self.charts, self.asked, self.resets = verified, charts, [], 0
 
     def ask(self, question):
         self.asked.append(question)
-        return make_answer(question, self.verified)
+        return make_answer(question, self.verified, self.charts)
 
     def reset(self):
         self.resets += 1
@@ -110,3 +115,30 @@ def test_switching_brand_starts_a_new_conversation_with_that_brands_agent():
 def test_examples_come_from_the_brand():
     assert examples({"examples": [{"label": "A", "question": "Why?"}]}) == [("A", "Why?")]
     assert examples({}) == DEFAULT_EXAMPLES
+
+
+def test_chart_appears_in_the_panel():
+    at = run_app(FakeAgent(charts=[CHART]))
+    assert not at.get("plotly_chart")
+    at.chat_input[0].set_value("Plot ROI by channel").run()
+    assert len(at.get("plotly_chart")) == 1 and not at.exception
+    assert any("ROI by channel: shown in the chart panel" in c.value for c in at.caption)
+    assert any("Source [1]" in c.value and "Plot ROI by channel" in c.value for c in at.caption)
+
+
+def test_empty_panel_suggests_asking_for_a_chart():
+    at = run_app(FakeAgent())
+    assert any("Ask for a chart" in c.value for c in at.caption)
+
+
+def test_chart_figure_uses_brand_colours_and_row_order():
+    cfg = get_brand("frostleaf").config
+    grouped = {**CHART, "type": "grouped_bar", "series": "market", "columns": ["channel", "market", "roi"],
+               "rows": [["TV", "West", 1.8], ["TV", "South", 1.4], ["Search", "West", 2.6], ["Search", "South", 2.9]]}
+    fig = chart_figure(grouped, cfg)
+    assert [d.name for d in fig.data] == ["West", "South"] and fig.layout.barmode == "group"
+    assert fig.data[0].marker.color == chart_colors(cfg)[0] == "#3FA7A0"
+    assert list(fig.data[0].x) == ["TV", "Search"]
+    assert chart_figure({**CHART, "type": "stacked_bar", "series": "market", **{k: grouped[k] for k in ("columns", "rows")}},
+                        cfg).layout.barmode == "relative"
+    assert chart_figure({**CHART, "type": "line"}, cfg).data[0].mode == "lines+markers"

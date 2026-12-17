@@ -190,9 +190,9 @@ def test_doc_search_rejects_unknown_doc_type(registry):
     assert not registry.call("search_docs", {"query": "ROI", "doc_type": "emails"}).ok
 
 
-def test_registry_lists_three_tools_with_schemas(registry):
+def test_registry_lists_four_tools_with_schemas(registry):
     specs = registry.specs()
-    assert {s["name"] for s in specs} == {"query_mmm_data", "simulate_spend", "search_docs"}
+    assert {s["name"] for s in specs} == {"query_mmm_data", "simulate_spend", "search_docs", "plot_data"}
     for s in specs:
         assert s["description"] and s["parameters"]["type"] == "object" and s["parameters"]["required"]
 

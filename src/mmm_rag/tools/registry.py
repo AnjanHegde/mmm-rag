@@ -16,6 +16,7 @@ from pathlib import Path
 from mmm_rag.brand import Brand, get_brand
 from mmm_rag.tools.base import ToolResult
 from mmm_rag.tools.docs_search import DocSearchTool
+from mmm_rag.tools.plot import PlotTool
 from mmm_rag.tools.simulator import SpendSimulator
 from mmm_rag.tools.sql import SQLTool
 
@@ -29,7 +30,8 @@ class ToolRegistry:
             brand = brand or get_brand()
         db_path = db_path or brand.db_path
         cfg = cfg or brand.config
-        self.tools = {t.name: t for t in [SQLTool(db_path, cfg), SpendSimulator(db_path, cfg)]}
+        sql = SQLTool(db_path, cfg)
+        self.tools = {t.name: t for t in [sql, SpendSimulator(db_path, cfg), PlotTool(sql_tool=sql)]}
         if retriever is not None:
             doc_tool = DocSearchTool(retriever)
             self.tools[doc_tool.name] = doc_tool

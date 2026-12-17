@@ -19,7 +19,7 @@ REFUSAL = re.compile(
     r"(?:on|about|for)|won't|will not|not (?:a channel|one of)|beyond|not something)\b",
     re.IGNORECASE,
 )
-CHECKS = ["numbers", "tools", "mentions", "citations", "grounded", "refusal", "no_tools"]
+CHECKS = ["numbers", "tools", "mentions", "citations", "grounded", "refusal", "no_tools", "chart"]
 
 
 def number_present(expected: ExpectedNumber, text: str) -> bool:
@@ -55,6 +55,8 @@ def score(item: GoldenItem, answer: AgentAnswer) -> dict[str, bool | None]:
         checks["refusal"] = bool(REFUSAL.search(text))
     if item.no_tools:
         checks["no_tools"] = not called
+    if item.expect_chart:
+        checks["chart"] = bool(answer.charts)
     return checks
 
 

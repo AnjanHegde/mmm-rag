@@ -363,3 +363,24 @@ Brewbloom before. Rejected: parametrising the whole suite by brand.
 
 **The README reports every brand.** `python -m mmm_rag.report` writes one results section per brand, so a
 brand without an evaluation shows "not run yet" instead of being left out.
+
+## Charts
+
+**A `plot_data` tool draws charts from read-only SQL.** The agent passes one SELECT plus a small spec (bar,
+grouped bar, stacked bar or line; x, y, optional series; title). The query goes through the same guardrails as
+`query_mmm_data`, and the rows come back to the model as text, so the numbers the answer quotes about a chart
+are still checked by the grounding check. The tool refuses a chart whose x value (or x and series pair)
+repeats, which catches the common mistake of not filtering `channel_summary` by period and market, and charts
+of more than 60 points. Rejected: letting the model write plotting code, which needs a sandbox and gives
+numbers no check can see.
+
+**Plotly, in a panel beside the chat.** The app uses a wide layout: chat on the left, the conversation's charts
+on the right, newest first, each with its source number and the question that asked for it. Colours come from
+the brand's deck colours and money axes name the currency. Streamlit has no right-hand sidebar, so a
+two-column layout stands in for one.
+
+**Charts are evaluated.** Each golden set has a "chart" category (ROI by channel, TV ROI by market, Search's
+response curve, current against optimal spend) and a `chart` check that passes only if a chart was actually
+drawn; a failed `plot_data` call counts as no chart. First live run: charts drawn for 8 of 8 questions, 7 of 8
+passing every check. The failure (Frostleaf G01) wrote Search's ROI of 3.00 as "3": the SQL tool's tables drop
+trailing zeros, and the answer copied that despite the prompt's "write ROI as 1.80" rule.

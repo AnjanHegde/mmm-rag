@@ -57,6 +57,7 @@ class AgentAnswer:
     verified: bool = True
     unsupported: list[str] = field(default_factory=list)
     empty_replies: list[str] = field(default_factory=list)   # stop reason of each empty model reply
+    charts: list[dict] = field(default_factory=list)          # charts drawn by plot_data, with their source number
 
     def shown_sources(self) -> list[Source]:
         """Sources cited in the text; if none are cited, every successful source."""
@@ -80,6 +81,7 @@ class AgentState(TypedDict):
     tool_calls_made: int
     grounding_retries: int
     empty_replies: list[str]
+    charts: list[dict]
     draft: str
     unsupported: list[str]
 
@@ -129,7 +131,7 @@ def build_graph(llm: LLM, registry: ToolRegistry, cfg: dict | None = None):
 
     def tools(state: AgentState) -> dict:
         messages, evidence = list(state["messages"]), list(state["evidence"])
-        sources, log = list(state["sources"]), list(state["tool_log"])
+        sources, log, charts = list(state["sources"]), list(state["tool_log"]), list(state["charts"])
         made = state["tool_calls_made"]
         for call in messages[-1]["turn"].tool_calls:
             if made >= MAX_TOOL_CALLS:
@@ -144,8 +146,10 @@ def build_graph(llm: LLM, registry: ToolRegistry, cfg: dict | None = None):
             messages.append({"role": "tool", "call": call, "content": content})
             evidence.append(result.content)
             log.append({"tool": call.name, "args": call.args, "ok": result.ok, "source": number})
+            if result.chart:
+                charts.append({**result.chart, "source": number})
         return {"messages": messages, "evidence": evidence, "sources": sources, "tool_log": log,
-                "tool_calls_made": made}
+                "tool_calls_made": made, "charts": charts}
 
     def verify(state: AgentState) -> dict:
         # The original question counts as evidence; retry instructions must not, as they quote the bad numbers
@@ -187,14 +191,14 @@ class MMMAgent:
         messages.append({"role": "user", "text": question})
         state = self.graph.invoke({
             "question": question, "messages": messages, "evidence": [], "sources": [], "tool_log": [], "tool_calls_made": 0,
-            "grounding_retries": 0, "empty_replies": [], "draft": "", "unsupported": [],
+            "grounding_retries": 0, "empty_replies": [], "charts": [], "draft": "", "unsupported": [],
         }, {"recursion_limit": 4 * MAX_TOOL_CALLS + 10})
         text = state["draft"] or "I could not produce an answer."
         unsupported = state["unsupported"]
         if unsupported:
             text = UNVERIFIED_WARNING.format(numbers=", ".join(unsupported)) + "\n\n" + text
         answer = AgentAnswer(question, text, state["sources"], state["tool_log"], not unsupported, unsupported,
-                             state["empty_replies"])
+                             state["empty_replies"], state["charts"])
         self.history.append((question, state["draft"]))
         return answer
 

@@ -13,6 +13,7 @@
 #   must_refuse:   the answer must decline
 #   no_tools:      the answer must not call any tool
 #   follow_up_of:  asked in the same conversation, right after that question
+#   expect_chart:  plot_data must have drawn a chart
 
 questions:
   # ------------------------------------------------------------------ lookup
@@ -237,3 +238,28 @@ questions:
     question: What about 30% instead?
     expect_numbers: [{simulate: [{channel: meta, change_pct: 30}]}]
     expect_tools: [simulate_spend]
+
+  # ------------------------------------------------------------------ chart
+  - id: G01
+    category: chart
+    question: Plot ROI by channel.
+    expect_numbers: [{sql: "SELECT roi FROM v_channel_roi WHERE channel = 'search'"}]
+    expect_tools: [plot_data]
+    expect_chart: true
+  - id: G02
+    category: chart
+    question: Show a chart of TV's ROI in each market.
+    expect_numbers: [{sql: "SELECT roi FROM v_roi_by_market WHERE channel = 'tv' AND market = 'East'", decimals: 2}]
+    must_mention: [East]
+    expect_tools: [plot_data]
+    expect_chart: true
+  - id: G03
+    category: chart
+    question: Graph Search's response curve, contribution against spend multiplier.
+    expect_tools: [plot_data]
+    expect_chart: true
+  - id: G04
+    category: chart
+    question: Draw a chart comparing current and optimal spend for each channel.
+    expect_tools: [plot_data]
+    expect_chart: true

@@ -85,27 +85,32 @@ class SQLTool:
             return f"only SELECT queries are allowed, got {statements[0].type.name}"
         return None
 
-    def run(self, sql: str) -> ToolResult:
+    def query(self, sql: str) -> tuple[list[str], list[tuple], bool] | str:
+        """(columns, up to MAX_ROWS rows, whether more rows exist), or an error message."""
         con = self._connect()
         timer = threading.Timer(TIMEOUT_SECONDS, con.interrupt)
         try:
             problem = self.validate(con, sql)
             if problem:
-                return ToolResult.error(problem)
+                return problem
             timer.start()
             cursor = con.execute(sql)
             columns = [d[0] for d in cursor.description]
             rows = cursor.fetchmany(MAX_ROWS + 1)
         except duckdb.InterruptException:
-            return ToolResult.error(f"query took longer than {TIMEOUT_SECONDS} seconds and was stopped")
+            return f"query took longer than {TIMEOUT_SECONDS} seconds and was stopped"
         except duckdb.Error as e:
-            return ToolResult.error(f"{type(e).__name__}: {e}")
+            return f"{type(e).__name__}: {e}"
         finally:
             timer.cancel()
             con.close()
+        return columns, rows[:MAX_ROWS], len(rows) > MAX_ROWS
 
-        truncated = len(rows) > MAX_ROWS
-        rows = rows[:MAX_ROWS]
+    def run(self, sql: str) -> ToolResult:
+        result = self.query(sql)
+        if isinstance(result, str):
+            return ToolResult.error(result)
+        columns, rows, truncated = result
         if not rows:
             content = "The query returned no rows. Check the filters (period, market, channel codes)."
         else:

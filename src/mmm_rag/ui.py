@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pandas as pd
+
 from mmm_rag.agent.graph import AgentAnswer
 from mmm_rag.agent.prompts import UNVERIFIED_WARNING
 from mmm_rag.brand import get_brand
@@ -52,3 +54,32 @@ def source_lines(answer: AgentAnswer) -> list[str]:
 def trace_rows(answer: AgentAnswer) -> list[dict]:
     return [{"#": t["source"], "tool": t["tool"], "arguments": json.dumps(t["args"]),
              "status": "ok" if t["ok"] else "error"} for t in answer.tool_calls]
+
+
+# Series colours after the brand's dark and accent colours, shared with the readout deck
+EXTRA_COLORS = ["#6B7A86", "#4E7D5B", "#B5651D", "#8E6C8A", "#5B8DB8", "#A0A0A0"]
+
+
+def chart_colors(cfg: dict) -> list[str]:
+    deck = cfg.get("deck_colors", {})
+    return [f"#{deck[k]}" for k in ("accent", "dark") if k in deck] + EXTRA_COLORS
+
+
+def chart_figure(chart: dict, cfg: dict):
+    """Plotly figure for a chart from plot_data, in the brand's colours and in the query's row order."""
+    import plotly.express as px
+
+    df = pd.DataFrame(chart["rows"], columns=chart["columns"])
+    x, y, series = chart["x"], chart["y"], chart["series"]
+    common = dict(x=x, y=y, color=series, color_discrete_sequence=chart_colors(cfg), title=chart["title"],
+                  labels={x: chart["x_label"], y: chart["y_label"]},
+                  category_orders={c: list(dict.fromkeys(df[c])) for c in (x, series) if c})
+    if chart["type"] == "line":
+        fig = px.line(df, markers=True, **common)
+    else:
+        fig = px.bar(df, barmode="relative" if chart["type"] == "stacked_bar" else "group", **common)
+    # The panel is narrow: legend under the plot, compact title
+    fig.update_layout(margin=dict(l=10, r=10, t=50, b=10), title_font_size=15,
+                      legend=dict(orientation="h", yanchor="top", y=-0.25, xanchor="left", x=0,
+                                  title_text=series.replace("_", " ") if series else None))
+    return fig

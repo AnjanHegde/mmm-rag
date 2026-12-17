@@ -9,7 +9,8 @@ sources, and a check that every number it states came from the data.
 MMM results are mostly numbers, and plain RAG handles numbers badly: an LLM reading figures out of text chunks
 can pick the wrong period, market or channel and still sound confident. This project splits the problem:
 **numbers come from tools** (SQL and a response-curve simulator), **explanations come from retrieval** over the
-readout deck and documents, and **a grounding check rejects any number no tool produced**.
+readout deck and documents, and **a grounding check rejects any number no tool produced**. Ask for a chart
+and it is drawn from the same guarded SQL, in a panel beside the answer.
 
 It serves any number of brands. Each brand is a folder under `brands/` with its model outputs, documents and
 evaluation sets; the app has a brand dropdown, and a new folder is picked up with no code change.
@@ -36,6 +37,7 @@ flowchart LR
     A -- "numbers" --> S1["query_mmm_data<br/>read-only SQL"] --> DB
     A -- "what-if" --> S2["simulate_spend<br/>response curves"] --> DB
     A -- "explanations" --> S3["search_docs<br/>hybrid retrieval"] --> I
+    A -- "charts" --> S4["plot_data<br/>SQL → Plotly"] --> DB
     A --> V{"Grounding<br/>check"}
     V -- "unsupported numbers<br/>(retry once)" --> A
     V --> R(["Answer + sources"])
@@ -48,9 +50,9 @@ flowchart LR
 | Documents | 12-slide readout (native charts, speaker notes), model card, variable dictionary, caveats/FAQ | One builder for every brand; claims checked against the data; tests fail if a document goes stale |
 | Ingestion | DuckDB tables + views + a described schema; 44 self-contained chunks | Numbers to SQL, prose to retrieval |
 | Retrieval | BM25 + `bge-small-en-v1.5`, merged with reciprocal rank fusion | Exact NumPy search — right-sized for 44 chunks |
-| Tools | SQL, spend simulator, document search | Guardrails in code: read-only SQL, trusted spend range |
+| Tools | SQL, spend simulator, document search, charts | Guardrails in code: read-only SQL, trusted spend range; charts from the same SQL |
 | Agent | LangGraph: agent ↔ tools → verify → answer | Deterministic grounding check; tool budget; follow-ups |
-| Evaluation | 39 golden questions in 8 categories, per brand | Expected answers computed from ground truth at run time |
+| Evaluation | 43 golden questions in 9 categories (including charts), per brand | Expected answers computed from ground truth at run time |
 
 ## Results
 
@@ -173,7 +175,7 @@ src/mmm_rag/retrieval/        embedders, BM25 and vector stores, hybrid retrieve
 src/mmm_rag/tools/            SQL, simulator and document-search tools with JSON-schema specs
 src/mmm_rag/agent/            LLM interface, Gemini adapter, LangGraph agent, grounding check
 src/mmm_rag/eval/             golden-set loader, deterministic scoring, runner and scorecard
-app.py                        Streamlit chat UI
+app.py                        Streamlit chat UI with a chart panel
 docs/decisions.md             every design decision and the alternative it beat
 ```
 

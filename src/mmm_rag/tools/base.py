@@ -17,6 +17,7 @@ class ToolResult:
     ok: bool
     content: str
     citations: list[Citation] = field(default_factory=list)
+    chart: dict | None = None    # set by plot_data: what the app draws beside the answer
 
     @classmethod
     def error(cls, message: str) -> "ToolResult":

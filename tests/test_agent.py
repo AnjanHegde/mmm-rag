@@ -186,3 +186,18 @@ def test_system_prompt_uses_the_brands_currency_and_range():
 def test_graph_has_expected_nodes(registry):
     graph = build_graph(ScriptedLLM([]), registry)
     assert {"agent", "tools", "verify"} <= set(graph.get_graph().nodes)
+
+
+def test_chart_reaches_the_answer_with_its_source(registry):
+    plot = call("plot_data", {"sql": "SELECT channel, roi FROM v_channel_roi ORDER BY roi DESC",
+                              "chart_type": "bar", "x": "channel", "y": "roi", "title": "ROI by channel"})
+    a = MMMAgent(ScriptedLLM([plot, text("Search has the highest ROI, 3.50 [1].")]), registry).ask("Plot ROI")
+    assert a.verified and len(a.charts) == 1
+    assert a.charts[0]["title"] == "ROI by channel" and a.charts[0]["source"] == 1
+
+
+def test_failed_chart_is_not_shown(registry):
+    plot = call("plot_data", {"sql": "SELECT channel, roi FROM channel_summary WHERE period = 'FULL'",
+                              "chart_type": "bar", "x": "channel", "y": "roi", "title": "ROI"})
+    a = MMMAgent(ScriptedLLM([plot, text("I could not draw the chart.")]), registry).ask("Plot ROI")
+    assert a.charts == [] and a.tool_calls[0]["ok"] is False
