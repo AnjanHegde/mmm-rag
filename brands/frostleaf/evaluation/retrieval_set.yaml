@@ -1,0 +1,78 @@
+# Retrieval test set: realistic questions, each with the chunks a good answer needs.
+# A question counts as a hit if ANY listed chunk is retrieved.
+# References: "deck#N" is slide N; "<doc_type>#<title>" is a document section or FAQ question.
+
+questions:
+  - id: q01
+    question: What is adstock and how is it modelled?
+    relevant: ["model_card#Media transformations"]
+  - id: q02
+    question: Which channel gives the best return per dollar?
+    relevant: ["caveats_faq#Which channel has the highest ROI?", "deck#5"]
+  - id: q03
+    question: Why did sales drop this year?
+    relevant: ["caveats_faq#Why did sales fall in 2026?", "deck#8"]
+  - id: q04
+    question: Should we stop paying creators to post about us?
+    relevant: ["caveats_faq#Should we cut Influencer?"]
+  - id: q05
+    question: What happens if we spend twice as much on search?
+    relevant: ["caveats_faq#Can we double Search spend?",
+               "caveats_faq#Response curves are only trusted near observed spend", "deck#9"]
+  - id: q06
+    question: How reliable is the influencer ROI estimate?
+    relevant: ["caveats_faq#Some ROIs are uncertain", "deck#5"]
+  - id: q07
+    question: What is the difference between ROI and marginal ROI?
+    relevant: ["caveats_faq#ROI is not mROI", "deck#6", "model_card#Metrics definitions"]
+  - id: q08
+    question: Which region responds best to advertising?
+    relevant: ["caveats_faq#Which market responds best to media?", "deck#7"]
+  - id: q09
+    question: How well does the model fit the data?
+    relevant: ["caveats_faq#How good is the model fit?", "model_card#Fit", "deck#12"]
+  - id: q10
+    question: How is numeric distribution measured?
+    relevant: ["variable_dictionary#Control variables"]
+  - id: q11
+    question: What constraints does the budget optimiser use?
+    relevant: ["model_card#Budget optimisation", "caveats_faq#Optimiser limits", "deck#10"]
+  - id: q12
+    question: How much extra sales can we get without increasing the budget?
+    relevant: ["deck#10", "deck#2"]
+  - id: q13
+    question: What share of sales comes from media versus base?
+    relevant: ["deck#3", "deck#2", "model_card#Key results"]
+  - id: q14
+    question: Can we trust the price elasticity?
+    relevant: ["caveats_faq#The price effect rests on one price change"]
+  - id: q15
+    question: Is this causal or just correlation?
+    relevant: ["caveats_faq#Correlation, not experiment"]
+  - id: q16
+    question: What are the main recommendations?
+    relevant: ["deck#11"]
+  - id: q17
+    question: How do markets share information in the model?
+    relevant: ["model_card#Hierarchy", "deck#7"]
+  - id: q18
+    question: Which channel contributes the most sales in total?
+    relevant: ["caveats_faq#Which channel drives the most sales?", "deck#4"]
+  - id: q19
+    question: Why is 2025 not directly comparable with 2026?
+    relevant: ["caveats_faq#Years have different numbers of weeks"]
+  - id: q20
+    question: What does the spend_retail_media column mean?
+    relevant: ["variable_dictionary#Media variables"]
+  - id: q21
+    question: Is TV saturated?
+    relevant: ["deck#9", "deck#6", "caveats_faq#Why is TV's ROI lower than Search's if TV drives more sales?"]
+  - id: q22
+    question: Is this real client data?
+    relevant: ["caveats_faq#Synthetic data", "deck#1"]
+  - id: q23
+    question: Are our Amazon and Walmart ads worth it?
+    relevant: ["deck#5", "deck#6", "deck#10", "deck#11"]
+  - id: q24
+    question: When is the seasonal peak?
+    relevant: ["model_card#Model structure", "deck#3"]

@@ -307,3 +307,29 @@ the schema catalog is built from it at load time. Each channel lists its everyda
 column the catalog does not know stops the build with a message naming it, rather than reaching the model
 undescribed; a brand with other control variables describes them under `control_descriptions`. For
 Brewbloom, the tool descriptions and system prompt the model sees are byte-for-byte what they were before.
+
+**One deck and document builder for every brand.** Channel order, driver labels, money format, season words
+and deck colours come from brand.yaml; which channel a slide talks about (largest contributor, best ROI, the
+one to cut, the widest market spread) is computed from the data. Some sentences still assert a story ("sales
+fell on price", "the largest contributor has the largest budget"). `story_problems` checks each of those claims
+against the brand's numbers and the build stops, naming the claim, if one is false, so a new brand can never
+get a deck that reads well but is wrong. Rejected: separate templates per brand (the wording would drift and
+every fix would have to be made twice).
+
+**Bug: the deck named the wrong channel as having the biggest market spread.** The markets slide's speaker
+notes said "The biggest spread is TV". The sentence was written by hand around TV, but Search's ROI varies
+more across markets (2.76 to 4.97, against TV's 1.28 to 2.92). Computing the channel fixed it. Found by
+diffing the deck's text before and after making the builder generic: every other Brewbloom sentence came out
+the same, the three documents byte for byte.
+
+**Second brand: Frostleaf.** A synthetic US ready-to-drink iced tea brand, chosen to exercise everything
+Brewbloom does not: dollars in thousands, three markets, 78 weeks (so 52 + 26 weeks across two years), a summer
+peak, an 80% credible interval, a 0.6–1.4 trusted range, and two channels Brewbloom lacks (Influencer, Retail
+media, the latter searchable as Amazon, Walmart or Instacart). It has its own 39-question golden set and
+24-question retrieval set (hybrid hit@3 1.00). Its deck, documents and agent answers contain no Brewbloom
+wording, which a test checks.
+
+**Bug: builds ignored the brand's configuration once there were two brands.** `ingest.build` and
+`retrieval.build` passed the chosen brand's paths but let the configuration default to "the only brand", which
+failed as soon as Frostleaf existed. Both now pass the brand's configuration explicitly. The test suite selects
+Brewbloom through MMM_BRAND in conftest.py, the same way a user picks a brand.

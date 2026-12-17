@@ -1,0 +1,73 @@
+period,channel,channel_label,market,spend,contribution,roi,roi_lower,roi_upper,mroi,share_of_media_contribution,model_version
+2025,tv,TV,Northeast,3494.1024,5752.435,1.6463,1.3584,1.9953,0.9676,0.2786,frostleaf_v1
+2025,tv,TV,South,4991.0791,7370.8589,1.4768,1.2185,1.7898,0.8501,0.3398,frostleaf_v1
+2025,tv,TV,West,4127.3398,7490.1407,1.8148,1.4974,2.1994,1.0302,0.33,frostleaf_v1
+2025,tv,TV,ALL,12612.5213,20613.4346,1.6344,1.3485,1.9808,0.9416,0.317,frostleaf_v1
+2025,youtube,YouTube,Northeast,1545.074,3679.5032,2.3814,1.8909,2.9993,1.3124,0.1782,frostleaf_v1
+2025,youtube,YouTube,South,2211.0312,2637.3851,1.1928,0.9471,1.5023,0.651,0.1216,frostleaf_v1
+2025,youtube,YouTube,West,1705.2107,4563.1855,2.676,2.1247,3.3703,1.4604,0.2011,frostleaf_v1
+2025,youtube,YouTube,ALL,5461.3159,10880.0737,1.9922,1.5818,2.5091,1.0908,0.1673,frostleaf_v1
+2025,meta,Meta,Northeast,1771.3025,4875.7396,2.7526,2.2138,3.4227,1.4954,0.2361,frostleaf_v1
+2025,meta,Meta,South,2555.2021,4808.0747,1.8817,1.5133,2.3397,1.0254,0.2217,frostleaf_v1
+2025,meta,Meta,West,2047.3426,4960.2605,2.4228,1.9485,3.0125,1.3239,0.2186,frostleaf_v1
+2025,meta,Meta,ALL,6373.8472,14644.0748,2.2975,1.8478,2.8568,1.2519,0.2252,frostleaf_v1
+2025,search,Search,Northeast,1043.0657,3701.8713,3.549,3.0431,4.139,2.123,0.1793,frostleaf_v1
+2025,search,Search,South,1424.9108,4185.2841,2.9372,2.5185,3.4255,1.7493,0.193,frostleaf_v1
+2025,search,Search,West,1207.2611,3110.4986,2.5765,2.2092,3.0048,1.529,0.1371,frostleaf_v1
+2025,search,Search,ALL,3675.2376,10997.654,2.9924,2.5658,3.4898,1.783,0.1691,frostleaf_v1
+2025,influencer,Influencer,Northeast,764.4422,534.533,0.6992,0.4188,1.1675,0.2448,0.0259,frostleaf_v1
+2025,influencer,Influencer,South,1070.435,665.3674,0.6216,0.3723,1.0378,0.2168,0.0307,frostleaf_v1
+2025,influencer,Influencer,West,846.5303,649.8218,0.7676,0.4598,1.2817,0.2725,0.0286,frostleaf_v1
+2025,influencer,Influencer,ALL,2681.4075,1849.7222,0.6898,0.4132,1.1518,0.2424,0.0284,frostleaf_v1
+2025,retail_media,Retail media,Northeast,1330.0043,2105.4894,1.5831,1.1941,2.0987,0.7458,0.102,frostleaf_v1
+2025,retail_media,Retail media,South,1896.4302,2023.1739,1.0668,0.8047,1.4143,0.5047,0.0933,frostleaf_v1
+2025,retail_media,Retail media,West,1421.9423,1921.061,1.351,1.0191,1.791,0.6411,0.0846,frostleaf_v1
+2025,retail_media,Retail media,ALL,4648.3767,6049.7244,1.3015,0.9817,1.7254,0.6154,0.093,frostleaf_v1
+2026,tv,TV,Northeast,1795.4711,2725.3748,1.5179,1.2525,1.8396,0.8775,0.2717,frostleaf_v1
+2026,tv,TV,South,2481.2116,3426.7184,1.3811,1.1395,1.6738,0.8367,0.3314,frostleaf_v1
+2026,tv,TV,West,1942.6885,3365.5002,1.7324,1.4294,2.0996,1.0643,0.3142,frostleaf_v1
+2026,tv,TV,ALL,6219.3712,9517.5934,1.5303,1.2627,1.8547,0.9196,0.3062,frostleaf_v1
+2026,youtube,YouTube,Northeast,800.7499,1888.1642,2.358,1.8722,2.9698,1.2408,0.1882,frostleaf_v1
+2026,youtube,YouTube,South,1084.8211,1310.0228,1.2076,0.9588,1.5209,0.6479,0.1267,frostleaf_v1
+2026,youtube,YouTube,West,818.9697,2253.4524,2.7516,2.1847,3.4655,1.4762,0.2104,frostleaf_v1
+2026,youtube,YouTube,ALL,2704.5407,5451.6394,2.0157,1.6005,2.5387,1.0743,0.1754,frostleaf_v1
+2026,meta,Meta,Northeast,858.5686,2410.0403,2.807,2.2575,3.4903,1.5204,0.2403,frostleaf_v1
+2026,meta,Meta,South,1280.6585,2408.1707,1.8804,1.5123,2.3381,1.0116,0.2329,frostleaf_v1
+2026,meta,Meta,West,1035.53,2499.5041,2.4137,1.9412,3.0013,1.2923,0.2333,frostleaf_v1
+2026,meta,Meta,ALL,3174.7571,7317.7151,2.305,1.8537,2.866,1.2408,0.2354,frostleaf_v1
+2026,search,Search,Northeast,533.1497,1877.2807,3.5211,3.0192,4.1065,2.0885,0.1872,frostleaf_v1
+2026,search,Search,South,702.3325,2076.6326,2.9568,2.5353,3.4483,1.7714,0.2008,frostleaf_v1
+2026,search,Search,West,579.171,1518.1053,2.6212,2.2475,3.0569,1.5814,0.1417,frostleaf_v1
+2026,search,Search,ALL,1814.6532,5472.0186,3.0155,2.5856,3.5168,1.8039,0.176,frostleaf_v1
+2026,influencer,Influencer,Northeast,109.8007,84.7005,0.7714,0.462,1.288,0.3168,0.0084,frostleaf_v1
+2026,influencer,Influencer,South,147.7694,103.9468,0.7034,0.4213,1.1745,0.2929,0.0101,frostleaf_v1
+2026,influencer,Influencer,West,119.8499,102.8098,0.8578,0.5138,1.4323,0.3533,0.0096,frostleaf_v1
+2026,influencer,Influencer,ALL,377.42,291.4571,0.7722,0.4625,1.2894,0.319,0.0094,frostleaf_v1
+2026,retail_media,Retail media,Northeast,653.9866,1045.2749,1.5983,1.2056,2.1189,0.7545,0.1042,frostleaf_v1
+2026,retail_media,Retail media,South,957.1137,1015.6572,1.0612,0.8005,1.4068,0.4968,0.0982,frostleaf_v1
+2026,retail_media,Retail media,West,728.0359,973.1104,1.3366,1.0082,1.772,0.6228,0.0908,frostleaf_v1
+2026,retail_media,Retail media,ALL,2339.1363,3034.0425,1.2971,0.9784,1.7195,0.6081,0.0976,frostleaf_v1
+FULL,tv,TV,Northeast,5289.5735,8477.8099,1.6027,1.3224,1.9424,0.937,0.2763,frostleaf_v1
+FULL,tv,TV,South,7472.2907,10797.5773,1.445,1.1923,1.7513,0.8457,0.3371,frostleaf_v1
+FULL,tv,TV,West,6070.0283,10855.6409,1.7884,1.4756,2.1675,1.0411,0.3249,frostleaf_v1
+FULL,tv,TV,ALL,18831.8925,30131.028,1.6,1.3202,1.9391,0.9343,0.3135,frostleaf_v1
+FULL,youtube,YouTube,Northeast,2345.8239,5567.6674,2.3734,1.8845,2.9892,1.2879,0.1815,frostleaf_v1
+FULL,youtube,YouTube,South,3295.8523,3947.4079,1.1977,0.951,1.5084,0.65,0.1232,frostleaf_v1
+FULL,youtube,YouTube,West,2524.1804,6816.6378,2.7005,2.1442,3.4012,1.4655,0.204,frostleaf_v1
+FULL,youtube,YouTube,ALL,8165.8566,16331.7131,2.0,1.588,2.5189,1.0853,0.1699,frostleaf_v1
+FULL,meta,Meta,Northeast,2629.8711,7285.7799,2.7704,2.228,3.4448,1.5036,0.2375,frostleaf_v1
+FULL,meta,Meta,South,3835.8606,7216.2454,1.8813,1.513,2.3392,1.0208,0.2253,frostleaf_v1
+FULL,meta,Meta,West,3082.8726,7459.7646,2.4197,1.946,3.0088,1.3133,0.2233,frostleaf_v1
+FULL,meta,Meta,ALL,9548.6043,21961.7899,2.3,1.8497,2.8599,1.2482,0.2285,frostleaf_v1
+FULL,search,Search,Northeast,1576.2154,5579.152,3.5396,3.035,4.128,2.1113,0.1818,frostleaf_v1
+FULL,search,Search,South,2127.2433,6261.9167,2.9437,2.5241,3.433,1.7566,0.1955,frostleaf_v1
+FULL,search,Search,West,1786.4321,4628.6039,2.591,2.2216,3.0217,1.546,0.1386,frostleaf_v1
+FULL,search,Search,ALL,5489.8909,16469.6726,3.0,2.5724,3.4987,1.7899,0.1713,frostleaf_v1
+FULL,influencer,Influencer,Northeast,874.243,619.2335,0.7083,0.4242,1.1826,0.2538,0.0202,frostleaf_v1
+FULL,influencer,Influencer,South,1218.2044,769.3142,0.6315,0.3782,1.0544,0.226,0.024,frostleaf_v1
+FULL,influencer,Influencer,West,966.3802,752.6316,0.7788,0.4665,1.3004,0.2825,0.0225,frostleaf_v1
+FULL,influencer,Influencer,ALL,3058.8275,2141.1793,0.7,0.4192,1.1688,0.2518,0.0223,frostleaf_v1
+FULL,retail_media,Retail media,Northeast,1983.9909,3150.7644,1.5881,1.1979,2.1053,0.7486,0.1027,frostleaf_v1
+FULL,retail_media,Retail media,South,2853.5439,3038.8311,1.0649,0.8033,1.4118,0.5021,0.0949,frostleaf_v1
+FULL,retail_media,Retail media,West,2149.9782,2894.1714,1.3461,1.0154,1.7846,0.6349,0.0866,frostleaf_v1
+FULL,retail_media,Retail media,ALL,6987.513,9083.7669,1.3,0.9806,1.7234,0.6129,0.0945,frostleaf_v1

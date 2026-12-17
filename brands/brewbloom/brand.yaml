@@ -27,8 +27,19 @@ base:
   noise_pct: 0.03               # residual sd as a share of base
 
 seasonality:
-  amplitude_pct: 0.12           # winter peak for hot beverages
+  amplitude_pct: 0.12
   peak_week_of_year: 2
+  peak_season: winter           # the documents explain the cycle in these words
+  reason: winter demand for hot beverages
+
+deck_colors:                    # hex RGB for the readout deck
+  dark: 3B2A20                  # title slides, headings, table headers
+  accent: C8833A                # paid media in charts
+  accent_name: caramel          # how the speaker notes refer to the accent colour
+  light: F4ECE3                 # cards and table bands
+  dark_card: 4D3A2E             # cards on dark slides
+  on_dark: E8DED3               # body text on dark slides
+  on_dark_muted: C9BCB0         # small print on dark slides
 
 controls:
   price:

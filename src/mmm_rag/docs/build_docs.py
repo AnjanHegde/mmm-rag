@@ -8,16 +8,19 @@ from __future__ import annotations
 from pathlib import Path
 
 from mmm_rag.brand import Brand, get_brand
-from mmm_rag.docs.facts import MEDIA_ORDER, build_facts, money, pct, ratio
-
+from mmm_rag.docs.facts import build_facts, pct, ratio, story_problems
 
 
 def _join(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
+def _cut_words(change_pct: float) -> str:
+    return "halves it" if round(change_pct) == -50 else f"cuts it by {abs(change_pct):.0f}%"
+
+
 def model_card(f: dict) -> str:
-    cfg, ch, fit = f["config"], f["channels"], f["fit"]
+    cfg, ch, fit, money = f["config"], f["channels"], f["fit"], f["money"]
     ci = int(f["credible_interval"] * 100)
     lo, hi = f["trusted_range"]
     media_rows = "\n".join(
@@ -49,7 +52,7 @@ spend into sales, and how the media budget could be reallocated to increase sale
 Sales in each market and week are the sum of:
 
 - **Base**: sales with no media and with price and distribution at reference levels.
-- **Seasonality**: a yearly cycle peaking around week {cfg['seasonality']['peak_week_of_year']} (winter demand for hot beverages).
+- **Seasonality**: a yearly cycle peaking around week {cfg['seasonality']['peak_week_of_year']} ({cfg['seasonality']['reason']}).
 - **Price**: elasticity of {f['price_elasticity']} applied to the price index relative to {cfg['controls']['price']['reference_index']}.
 - **Distribution**: effect of numeric distribution above a reference of {cfg['controls']['distribution']['reference_nd']}%.
 - **Competitor promotions**: a fixed loss in weeks when a competitor runs a promotion.
@@ -108,7 +111,7 @@ def variable_dictionary(f: dict) -> str:
     )
     return f"""# Variable dictionary: {f['brand']} MMM ({f['model_version']})
 
-All variables are weekly and by market (North, South, East, West). Weeks start on Monday.
+All variables are weekly and by market ({', '.join(f['markets'])}). Weeks start on Monday.
 
 ## Dependent variable
 | Variable | Definition | Unit | Source | Transformation |
@@ -141,12 +144,18 @@ All variables are weekly and by market (North, South, East, West). Weeks start o
 
 
 def caveats_faq(f: dict) -> str:
-    ch, b = f["channels"], f["budget"]
+    ch, b, money, media = f["channels"], f["budget"], f["money"], f["media"]
     lo, hi = f["trusted_range"]
     ci = int(f["credible_interval"] * 100)
     y0, y1 = f["years"][0], f["years"][-1]
-    wide = [c for c in MEDIA_ORDER if ch[c]["roi_upper"] / ch[c]["roi_lower"] > 2.5]
-    capped = [ch[c]["label"] for c in MEDIA_ORDER if abs(abs(b.loc[c, "change_pct"]) - (hi - 1) * 100) < 0.5]
+    width = {c: ch[c]["roi_upper"] / ch[c]["roi_lower"] for c in media}
+    wide = [c for c in media if width[c] > 2.5]
+    one = len(wide) == 1
+    narrow = sorted(media, key=width.get)[:2]
+    capped = [ch[c]["label"] for c in media if abs(abs(b.loc[c, "change_pct"]) - (hi - 1) * 100) < 0.5]
+    top, best = f["by_contrib"][0], f["by_roi"][0]
+    cut = f["by_roi"][-1]
+    grow = b.change_pct.idxmax()
     return f"""# Caveats and FAQ: {f['brand']} MMM ({f['model_version']})
 
 ## Caveats
@@ -156,10 +165,10 @@ The model has only seen spend between roughly {lo}× and {hi}× of current level
 are extrapolation. The budget optimiser is bounded to this range for the same reason.
 
 ### Some ROIs are uncertain
-{_join([ch[c]['label'] for c in wide])} have wide {ci}% credible intervals
+{_join([ch[c]['label'] for c in wide])} {'has a wide' if one else 'have wide'} {ci}% credible {'interval' if one else 'intervals'}
 ({'; '.join(f"{ch[c]['label']} {ratio(ch[c]['roi_lower'])}–{ratio(ch[c]['roi_upper'])}" for c in wide)}).
-They run in few weeks and on small budgets, so the data says less about them. Their ranking relative to other
-channels is less certain than Search or TV.
+{'It runs' if one else 'They run'} in few weeks and on small budgets, so the data says less about {'it' if one else 'them'}. {'Its' if one else 'Their'} ranking relative to other
+channels is less certain than {ch[narrow[0]]['label']} or {ch[narrow[1]]['label']}.
 
 ### The price effect rests on one price change
 Price rose {pct(f['price_hike_pct'])} on {f['price_hike_date']} and stayed there. With one change, the elasticity of
@@ -171,7 +180,7 @@ direction, not for precise pricing decisions.
 figures, not annual totals. On a weekly basis, sales changed {pct(f['avg_weekly_sales_change_pct'], signed=True)}.
 
 ### ROI is not mROI
-ROI is the average return on all spend. mROI is the return on the next rupee. Because of diminishing returns,
+ROI is the average return on all spend. mROI is the return on the next {f['word']}. Because of diminishing returns,
 mROI is always lower. Budget decisions should use mROI.
 
 ### Optimiser limits
@@ -193,17 +202,17 @@ All data in this project is synthetic. The numbers are realistic in scale but do
 **Which channel drives the most sales?**
 {ch[f['by_contrib'][0]]['label']}, with {money(ch[f['by_contrib'][0]]['contribution'])} or {pct(ch[f['by_contrib'][0]]['share'])} of media contribution.
 
-**Why is TV's ROI lower than Search's if TV drives more sales?**
-TV has the largest budget ({money(ch['tv']['spend'])}) and is closer to saturation, so each rupee works less hard on
-average. Search has a smaller budget ({money(ch['search']['spend'])}) and is far from saturation.
+**Why is {ch[top]['label']}'s ROI lower than {ch[best]['label']}'s if {ch[top]['label']} drives more sales?**
+{ch[top]['label']} has the largest budget ({money(ch[top]['spend'])}) and is closer to saturation, so each {f['word']} works less hard on
+average. {ch[best]['label']} has a smaller budget ({money(ch[best]['spend'])}) and is far from saturation.
 
-**Should we cut Print?**
-Print's mROI is {ratio(ch['print']['mroi'])}, so additional spend loses money, and the optimiser halves it. Its
-interval is wide, so cut in stages and monitor.
+**Should we cut {ch[cut]['label']}?**
+{ch[cut]['label']}'s mROI is {ratio(ch[cut]['mroi'])}, so additional spend loses money, and the optimiser {_cut_words(b.loc[cut, 'change_pct'])}. Its
+interval is {'wide' if cut in wide else 'narrow'}, so cut in stages and monitor.
 
-**Can we double Search spend?**
+**Can we double {ch[grow]['label']} spend?**
 The model does not support it. Doubling is outside the trusted range ({lo}×–{hi}×). Within the range, the
-optimiser raises Search by {b.loc['search', 'change_pct']:.0f}%.
+optimiser raises {ch[grow]['label']} by {b.loc[grow, 'change_pct']:.0f}%.
 
 **Why did sales fall in {y1}?**
 Average weekly sales changed {pct(f['avg_weekly_sales_change_pct'], signed=True)}, mainly because of the
@@ -221,6 +230,8 @@ def build_docs(facts: dict | None = None, out_dir: Path | None = None, brand: Br
     brand = brand or get_brand()
     out_dir = out_dir or brand.docs_dir
     f = facts or build_facts(brand=brand)
+    if problems := story_problems(f):
+        raise ValueError(f"{brand.slug}: the documents' storyline does not hold: {'; '.join(problems)}")
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for name, render in [("model_card", model_card), ("variable_dictionary", variable_dictionary),

@@ -5,7 +5,7 @@ from pptx import Presentation
 from mmm_rag.brand import get_brand
 from mmm_rag.docs.build_deck import build_deck, deck_path
 from mmm_rag.docs.build_docs import build_docs
-from mmm_rag.docs.facts import MEDIA_ORDER, build_facts, pct, ratio
+from mmm_rag.docs.facts import build_facts, money_formatter, pct, ratio, story_problems
 
 BRAND = get_brand("brewbloom")
 SOURCE_DIR = BRAND.docs_dir
@@ -55,7 +55,7 @@ def test_every_content_chart_is_native(deck):
 
 def test_media_contribution_chart_matches_data(deck, facts):
     values = _series(_charts(deck)[4])
-    expected = [facts["channels"][c]["contribution"] for c in MEDIA_ORDER]
+    expected = [facts["channels"][c]["contribution"] for c in facts["media"]]
     assert np.allclose(values, expected, atol=0.05)
 
 
@@ -93,7 +93,7 @@ def test_exec_summary_numbers(deck, facts):
 
 def test_roi_table_shows_intervals(deck, facts):
     text = _slide_text(deck.slides[4])
-    for c in MEDIA_ORDER:
+    for c in facts["media"]:
         ch = facts["channels"][c]
         assert f"{ratio(ch['roi_lower'])} – {ratio(ch['roi_upper'])}" in text
 
@@ -120,3 +120,34 @@ def test_committed_deck_is_current(facts):
     values = _series(_charts(Presentation(DECK_PATH))[5])
     expected = [facts["channels"][c]["roi"] for c in facts["by_roi"]]
     assert np.allclose(values, expected, atol=0.005), "deck is stale; run python -m mmm_rag.docs.build"
+
+
+def test_money_is_written_in_the_brands_currency():
+    assert money_formatter({"currency_unit": "INR lakh", "currency_symbol": "₹"})(1234.4) == "₹1,234 lakh"
+    assert money_formatter({"currency_unit": "USD thousand", "currency_symbol": "$"})(-67.2) == "-$67 thousand"
+    assert money_formatter({"currency_unit": "EUR", "currency_symbol": "€"})(5) == "€5"
+
+
+def test_brewbloom_storyline_holds(facts):
+    assert story_problems(facts) == []
+
+
+def test_false_storyline_claim_stops_the_build(facts, tmp_path):
+    reordered = {**facts, "by_contrib": facts["by_contrib"][::-1]}   # smallest channel posing as the largest
+    assert any("largest budget" in p for p in story_problems(reordered))
+    with pytest.raises(ValueError, match="storyline does not hold"):
+        build_deck(reordered, tmp_path / "deck.pptx")
+    with pytest.raises(ValueError, match="storyline does not hold"):
+        build_docs(reordered, tmp_path)
+
+
+def test_second_brand_documents_use_its_own_words(tmp_path):
+    brand = get_brand("frostleaf")
+    f = build_facts(brand=brand)
+    prs = Presentation(build_deck(f, tmp_path / "deck.pptx", brand))
+    text = "\n".join(_slide_text(s) + s.notes_slide.notes_text_frame.text for s in prs.slides)
+    text += "\n".join(p.read_text(encoding="utf-8") for p in build_docs(f, tmp_path, brand))
+    for word in ["Frostleaf", "$", "thousand", "dollar", "Retail media", "Northeast", "summer"]:
+        assert word in text
+    for word in ["Brewbloom", "₹", "lakh", "rupee", "Print", "OOH", "North,", "winter", "coffee"]:
+        assert word not in text, word

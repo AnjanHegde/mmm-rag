@@ -1,0 +1,133 @@
+# Ground-truth configuration for the synthetic Frostleaf MMM.
+# Every number the RAG system reports is traceable to a value in this file.
+
+brand: Frostleaf
+category: Ready-to-drink Iced Tea
+country: United States
+currency_unit: USD thousand     # how every money column is expressed
+currency_symbol: "$"            # answers write money as $1,234 thousand
+currency_word: dollar           # ROI 1.8 = 1.8 dollars of sales per dollar spent
+icon: "🧊"                       # shown in the app
+model_version: frostleaf_v1
+seed: 7
+
+calendar:
+  start_date: "2025-01-06"   # Monday
+  n_weeks: 78
+
+markets:
+  # size scales base sales and media spend
+  Northeast: 1.0
+  South: 1.4
+  West: 1.1
+
+base:
+  weekly_base_sales: 900.0      # USD thousand per week for a market of size 1.0
+  noise_pct: 0.03               # residual sd as a share of base
+
+seasonality:
+  amplitude_pct: 0.25
+  peak_week_of_year: 29
+  peak_season: summer           # the documents explain the cycle in these words
+  reason: summer demand for cold drinks
+
+deck_colors:                    # hex RGB for the readout deck
+  dark: 1F3A4D                  # title slides, headings, table headers
+  accent: 3FA7A0                # paid media in charts
+  accent_name: teal             # how the speaker notes refer to the accent colour
+  light: E6F2F1                 # cards and table bands
+  dark_card: 2E5266             # cards on dark slides
+  on_dark: D7E8EC               # body text on dark slides
+  on_dark_muted: A9C3CC         # small print on dark slides
+
+controls:
+  price:
+    reference_index: 1.0
+    hike_week: 56               # 0-based week index of the price increase
+    hike_pct: 0.10
+    elasticity: -1.4            # contribution = base * elasticity * (index - reference)
+  distribution:
+    start_nd: 60.0
+    end_nd: 66.0
+    reference_nd: 58.0
+    coefficient: 1.2            # contribution = base * coefficient * (nd - reference) / 100
+  competitor_promo:
+    probability: 0.20
+    effect_pct: -0.05
+
+hierarchy:
+  market_sigma: 0.18            # lognormal sd of market-level media multipliers
+
+trusted_spend_range: [0.6, 1.4] # spend multipliers the response curves are trusted for
+
+credible_interval: 0.80
+
+channels:
+  # pattern: flighted | always_on | sporadic
+  # weekly_spend: USD thousand per active week for a market of size 1.0
+  # true_roi: national ROI the generator calibrates to
+  # theta: adstock decay; k_mult: half-saturation as a multiple of mean adstocked spend
+  # shape: Hill shape; roi_uncertainty: lognormal sd of the simulated posterior
+  # aliases: everyday words for the channel that search adds to a query (the documents use the label)
+  tv:
+    label: TV
+    aliases: [television, ctv]
+    pattern: flighted
+    weekly_spend: 150.0
+    flights_per_year: 3
+    flight_length: 8
+    true_roi: 1.6
+    theta: 0.5
+    k_mult: 1.0
+    shape: 2.0
+    roi_uncertainty: 0.15
+  youtube:
+    label: YouTube
+    pattern: always_on
+    weekly_spend: 30.0
+    true_roi: 2.0
+    theta: 0.3
+    k_mult: 1.2
+    shape: 1.0
+    roi_uncertainty: 0.18
+  meta:
+    label: Meta
+    aliases: [facebook, instagram]
+    pattern: always_on
+    weekly_spend: 35.0
+    true_roi: 2.3
+    theta: 0.2
+    k_mult: 1.2
+    shape: 1.0
+    roi_uncertainty: 0.17
+  search:
+    label: Search
+    aliases: [google, bing]
+    pattern: always_on
+    weekly_spend: 20.0
+    true_roi: 3.0
+    theta: 0.0
+    k_mult: 1.5
+    shape: 1.0
+    roi_uncertainty: 0.12
+  influencer:
+    label: Influencer
+    aliases: [influencers, creators, creator, tiktok]
+    pattern: sporadic
+    weekly_spend: 60.0
+    active_weeks_per_year: 10
+    true_roi: 0.7
+    theta: 0.2
+    k_mult: 0.8
+    shape: 1.5
+    roi_uncertainty: 0.40
+  retail_media:
+    label: Retail media
+    aliases: [amazon, walmart, instacart]
+    pattern: always_on
+    weekly_spend: 25.0
+    true_roi: 1.3
+    theta: 0.1
+    k_mult: 0.9
+    shape: 1.0
+    roi_uncertainty: 0.22

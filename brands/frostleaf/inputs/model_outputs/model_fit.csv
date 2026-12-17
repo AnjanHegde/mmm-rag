@@ -1,0 +1,5 @@
+market,r2,mape_pct,n_weeks,model_version
+Northeast,0.9814,1.893,78,frostleaf_v1
+South,0.9818,2.0695,78,frostleaf_v1
+West,0.9883,1.5694,78,frostleaf_v1
+ALL,0.9944,1.0722,78,frostleaf_v1
